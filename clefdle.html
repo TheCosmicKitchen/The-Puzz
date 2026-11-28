@@ -80,6 +80,9 @@ details.rules p{margin:8px 0 0;max-width:62ch}
 .tile .ld,.tile .st{stroke:currentColor;stroke-width:1.3}
 .tile .hd{fill:currentColor}
 .tile .nm{font:600 12px var(--display);fill:currentColor;text-anchor:middle;text-transform:uppercase}
+.tile.cur .nm{animation:nmfade 1.4s ease-in both}
+@keyframes nmfade{0%,70%{opacity:1}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.tile.cur .nm{animation:none}}
 .tile .cf{font-family:"Noto Music","Segoe UI Symbol","Apple Symbols",serif;fill:currentColor}
 .tile .ghost .hd{fill:none;stroke:currentColor;stroke-width:1.1;stroke-dasharray:2 2;opacity:.6}
 .tile .ghost .st,.tile .ghost .ld{display:none}
@@ -122,7 +125,7 @@ details.rules p{margin:8px 0 0;max-width:62ch}
   <section class="win" id="win" hidden></section>
   <details class="rules" id="rules"><summary>How to play</summary>
     <p>Guess the hidden word in six tries, like Wordle, except every word is spelled in notes. The words only use the letters A to G, the names of the notes. Nothing tells you which note is which while you write a guess: you read them. Once you enter a row, its notes are named underneath, so you can check your reading and plan the next word.</p>
-    <p><b>Write</b> a guess by putting a note in each tile of the row: tap a tile, then swipe it up or down (drag with a mouse), use ▲ ▼ or the arrow keys, or tap a note on the keyboard underneath. Any octave of a note counts as that letter. Press Enter when the card is full. A guess must be a real word; if it isn't, you've probably misread a note.</p>
+    <p><b>Write</b> a guess by putting a note in each tile of the row: tap a tile, then swipe it up or down (drag with a mouse), use ▲ ▼ or the arrow keys, or tap a note on the keyboard underneath. Any octave of a note counts as that letter. Press Enter when the card is full. A guess must be a real word; if it isn't, the note names flash up for a moment so you can find the note you misread.</p>
     <p><b>Read</b> the result: a <span style="color:var(--hit);font-weight:700">green</span> note is the right letter in the right place, <span style="color:var(--near);font-weight:700">gold</span> is in the word somewhere else, and grey isn't in it. The keyboard underneath shows the seven notes, coloured by what you've learned, and tapping one writes it.</p>
     <p>The clef and the word length change with the day: treble on Monday, Wednesday and Saturday, bass on Tuesday, Thursday and Sunday, and alto on Friday. Words are four letters on Monday and Thursday, five on Tuesday and Friday, six on Wednesday and Saturday, and seven on Sunday. Endless mode lets you pick.</p>
   </details>
@@ -197,6 +200,10 @@ function tone(d){if(!soundOn)return;try{ac=ac||new (window.AudioContext||window.
 
 // ---- state
 let mode='daily',Pz=null,st=null,revealRow=-1;
+// A guess that isn't a word shows its note names for a moment, so you can see which note you misread
+// without dialling every tile again. Writing any note hides them at once.
+let flashNames=false,flashT=null;
+const FLASH_MS=1400;
 const mid=()=>CLEFS[Pz.clef].mid;
 const HINT='Swipe a tile up or down to move its note (drag on a computer), or use ▲ ▼.';
 function load(m,code){mode=m;setTabs(m);$('endCtl').hidden=m!=='endless';$('win').hidden=true;Timer.stop();let saved=null;
@@ -220,7 +227,7 @@ function render(){
     html+='<div class="grow" data-r="'+r+'" style="--n:'+Pz.len+'"><div class="tile clef">'+clefSVG(Pz.clef)+'</div>';
     for(let i=0;i<Pz.len;i++){
       if(g){const n=g[i];html+='<div class="tile '+n.res+(r===revealRow?' reveal':'')+'" style="--i:'+i+'" aria-label="'+letterOf(n.d).toUpperCase()+', '+SAY[n.res]+'">'+tileSVG(n.d-mid(),false,letterOf(n.d))+'</div>'}
-      else if(isCur){const d=st.cur[i];html+='<div class="tile cur'+(i===st.slot?' on':'')+'" data-i="'+i+'" aria-label="Tile '+(i+1)+(d==null?', empty':'')+'">'+tileSVG(d==null?null:d-mid(),true)+'</div>'}
+      else if(isCur){const d=st.cur[i];html+='<div class="tile cur'+(i===st.slot?' on':'')+'" data-i="'+i+'" aria-label="Tile '+(i+1)+(d==null?', empty':'')+'">'+tileSVG(d==null?null:d-mid(),true,flashNames&&d!=null?letterOf(d):'')+'</div>'}
       else html+='<div class="tile empty">'+tileSVG(null,false)+'</div>'}
     html+='</div>'}
   $('grid').innerHTML=html;revealRow=-1;
@@ -233,7 +240,7 @@ function render(){
 
 // ---- writing
 function begin(){if(!st.started){st.started=true;Timer.start(st,$('timer'))}}
-function setNote(d){if(st.done)return;begin();
+function setNote(d){if(st.done)return;begin();if(flashNames){flashNames=false;clearTimeout(flashT)}
   d=Math.max(mid()-MAXPOS,Math.min(mid()+MAXPOS,d));if(st.cur[st.slot]===d)return;
   st.cur[st.slot]=d;tone(d);if(window.Puzz&&Puzz.tick)Puzz.tick();persist();render()}
 // a new note starts where the one before it is, or on the middle line
@@ -266,7 +273,8 @@ $('soundBtn').onclick=()=>{soundOn=!soundOn;store.set('clefdle-sound',soundOn);s
 function submit(){if(st.done)return;
   if(st.cur.some(d=>d==null)){hint('Write a note in every tile first.','bad');shake();return}
   const guess=st.cur.map(letterOf).join('');
-  if(!VALID[Pz.len].has(guess)){hint('That doesn’t spell a word in the list. Read each note again.','bad');shake();return}
+  if(!VALID[Pz.len].has(guess)){hint('Not a word in the list. Here’s what you wrote; check the note you misread.','bad');
+    flashNames=true;clearTimeout(flashT);render();shake();flashT=setTimeout(()=>{flashNames=false;render()},FLASH_MS);return}
   const res=score(guess,Pz.word);st.guesses.push(st.cur.map((d,i)=>({d,res:res[i]})));revealRow=st.guesses.length-1;
   const won=res.every(r=>r==='hit');
   if(won||st.guesses.length>=TRIES){st.done=true;st.won=won;Timer.stop()}
