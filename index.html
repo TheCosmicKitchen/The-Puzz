@@ -158,10 +158,15 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:8px}
       <div><h2>Numberweave</h2><p>A crossword of little sums. Easy is one square; harder levels grow bigger and bring in powers and mod.</p></div>
       <span class="pill" id="s-nw">New</span>
     </a>
+    <a class="card" href="clefdle.html">
+      <svg viewBox="0 0 72 72" aria-hidden="true"><g stroke="var(--line)" stroke-width="1.4"><line x1="4" x2="68" y1="20" y2="20"/><line x1="4" x2="68" y1="28" y2="28"/><line x1="4" x2="68" y1="36" y2="36"/><line x1="4" x2="68" y1="44" y2="44"/><line x1="4" x2="68" y1="52" y2="52"/></g><rect x="24" y="10" width="14" height="52" rx="3" fill="var(--f3)"/><rect x="41" y="10" width="14" height="52" rx="3" fill="var(--f2)"/><rect x="58" y="10" width="12" height="52" rx="3" fill="var(--felt)"/><g fill="#fff" stroke="#fff" stroke-width="1.4"><ellipse cx="31" cy="40" rx="4.4" ry="3.1" transform="rotate(-20 31 40)"/><line x1="35" x2="35" y1="39" y2="22"/><ellipse cx="48" cy="32" rx="4.4" ry="3.1" transform="rotate(-20 48 32)"/><line x1="52" x2="52" y1="31" y2="14"/></g><text x="2" y="50" font-size="30" fill="var(--ink)" font-family="Noto Music,Segoe UI Symbol,serif">&#x1D11E;</text></svg>
+      <div><h2>Clefdle</h2><p>Wordle in sheet music. Spell the word by reading and writing notes; no letters are shown.</p></div>
+      <span class="pill" id="s-cf">New</span>
+    </a>
   </div>
   <footer>New puzzles at local midnight · progress stays on this device · <a href="lab/" style="color:inherit">The Puzz Lab</a></footer>
 </div>
-<script src="streak.js?v=b548c2ec"></script>
+<script src="streak.js?v=b0e29316"></script>
 <script src="stats.js?v=cdecbfbc"></script>
 <script>
 const t=new Date();document.getElementById('date').textContent=t.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
@@ -171,7 +176,7 @@ const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nul
   if(s&&s.iso===iso){if(s.st.revealed){el.textContent='Revealed'}else if(s.st.solved||s.st.metaDone){el.textContent='Solved';el.classList.add('done')}else if(s.st.started||(s.st.found&&s.st.found.length))el.textContent='In progress'}});
 {const j=get('whistlestop-journey'),el=document.getElementById('s-ws');const n=j&&j.solved?Object.keys(j.solved).length:0;
   if(n<40&&el&&el.textContent==='Today'){el.textContent=n?`Journey ${n}/40`:'Start the journey'}}
-[['typeset-daily','s-ts'],['strike-daily','s-st'],['tally-daily','s-ta'],['numberweave-daily','s-nw']].forEach(([k,id])=>{const s=get(k),el=document.getElementById(id);
+[['typeset-daily','s-ts'],['strike-daily','s-st'],['tally-daily','s-ta'],['numberweave-daily','s-nw'],['clefdle-daily','s-cf']].forEach(([k,id])=>{const s=get(k),el=document.getElementById(id);
   if(s&&s.iso===iso&&el){if(s.st.done){el.textContent='Done';el.classList.add('done')}else if(s.st.started)el.textContent='In progress'}});
 
 // Dungeon Scrawl keeps its whole run under one key; its seed carries the date.
@@ -183,7 +188,7 @@ const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nul
 if(window.Kitchen){
   [['hexstitch-daily-v2','hex'],['shadowbox-daily-v3','sb'],['joannagrams-daily','jg'],['whistlestop-daily-v4','ws']].forEach(([k,g])=>{const s=get(k);
     if(s&&s.st&&s.iso&&!s.st.revealed&&(s.st.solved||s.st.metaDone))Kitchen.mark(g,s.iso)});
-  [['typeset-daily','ts'],['strike-daily','st'],['tally-daily','ta']].forEach(([k,g])=>{const s=get(k);
+  [['typeset-daily','ts'],['strike-daily','st'],['tally-daily','ta'],['clefdle-daily','cf']].forEach(([k,g])=>{const s=get(k);
     if(s&&s.st&&s.iso&&s.st.done)Kitchen.mark(g,s.iso)});
   Object.entries(get('joannagrams-days')||{}).forEach(([d,s])=>{if(s&&s.metaDone&&!s.revealed)Kitchen.mark('jg',d)});
   const S=Kitchen.streak('puzz'),W=Kitchen.week('puzz'),cols=['--f0','--f1','--f2','--f3'];

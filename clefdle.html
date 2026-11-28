@@ -1,0 +1,296 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>*{box-sizing:border-box}:root{color-scheme:light;padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}a.eyebrow{display:block;text-decoration:none}a.eyebrow:hover{color:var(--ink)}</style>
+<title>Clefdle</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&family=Noto+Music&display=swap">
+<style>
+/* The Puzz shared prototype tokens and chrome */
+:root{
+  --bg:#E6EBEE; --surface:#F6F8F9; --ink:#1C2530; --muted:#5A6772; --felt:#D3DADF; --line:#A9B5BE;
+  --ok:#2C7A4C; --bad:#C2372A; --hit:#2C7A4C; --near:#C98A12; --cross:#3F6FB5; --miss:#8E9AA4; --paper:#FBF8F2;
+  --a0:#B5432F; --a1:#2C4B88; --a2:#D69720; --a3:#4D8257;
+  --display:"Fredoka",ui-rounded,"Segoe UI",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121820; --surface:#1A222B; --ink:#E4EAEE; --muted:#93A1AC; --felt:#26323C; --line:#3B4954;
+  --ok:#62C38A; --bad:#FF6D5C; --hit:#3E9A63; --near:#C9962E; --cross:#4F7FCB; --miss:#4A5865; --paper:#20262E;
+  --a0:#D2583F; --a1:#4C70C4; --a2:#E7AE3A; --a3:#66A271; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121820; --surface:#1A222B; --ink:#E4EAEE; --muted:#93A1AC; --felt:#26323C; --line:#3B4954;
+  --ok:#62C38A; --bad:#FF6D5C; --hit:#3E9A63; --near:#C9962E; --cross:#4F7FCB; --miss:#4A5865; --paper:#20262E;
+  --a0:#D2583F; --a1:#4C70C4; --a2:#E7AE3A; --a3:#66A271; color-scheme:dark}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding-block:20px 48px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow{font:600 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+h1{font-family:var(--display);font-weight:600;font-size:34px;line-height:1;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--accent,var(--a0))}
+.sub{color:var(--muted);font-size:13px;margin-top:4px}
+.tabs{display:flex;background:var(--felt);border-radius:999px;padding:3px}
+.tabs button{font:600 14px var(--display);border:0;background:none;color:var(--muted);padding:6px 14px;border-radius:999px;cursor:pointer}
+.tabs button[aria-pressed="true"]{background:var(--surface);color:var(--ink)}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;font-size:13px;color:var(--muted)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.btn{font:600 13px var(--display);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:10px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}
+.chip{font:600 13px var(--display);border:1.5px solid var(--line);background:var(--surface);color:var(--muted);padding:5px 12px;border-radius:999px;cursor:pointer}
+.chip[aria-pressed="true"]{border-color:var(--ink);color:var(--ink)}
+:focus-visible{outline:2.5px solid var(--a1);outline-offset:2px}
+.timer{font-family:var(--mono);font-variant-numeric:tabular-nums;color:var(--ink);font-size:15px}
+.card{background:var(--surface);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:12px;align-items:center}
+.hint{font-size:13px;color:var(--muted);text-align:center;min-height:1.5em}
+.hint.bad{color:var(--bad)}.hint.good{color:var(--ok)}
+.win{background:var(--surface);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--ok)}
+.win h2{font:600 22px var(--display);margin:0}
+.win pre{font-family:var(--body);margin:0;white-space:pre-wrap;background:var(--bg);padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.4;user-select:all}
+details.rules{background:var(--surface);border-radius:14px;padding:12px 16px}
+details.rules summary{font:600 15px var(--display);cursor:pointer}
+details.rules p{margin:8px 0 0;max-width:62ch}
+.proto-tag{font:600 11px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border:1.5px solid var(--line);border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:6px}
+.shake{animation:shake .35s}
+@keyframes shake{25%{transform:translateX(-6px)}75%{transform:translateX(6px)}}
+@media (prefers-reduced-motion:reduce){.shake{animation:none}}
+
+/* Layout: a Wordle grid. Each row is a clef then one tile per letter; each tile is a snippet of staff holding one
+   note. Under it, the seven notes as a keyboard coloured by what you've learned. No letter names until the end. */
+:root{--accent:var(--a1)}
+.grid{display:flex;flex-direction:column;gap:6px;width:100%;max-width:440px}
+.grow{display:grid;grid-template-columns:minmax(0,.62fr) repeat(var(--n),minmax(0,1fr));gap:5px}
+.tile{position:relative;aspect-ratio:1/2;border:2px solid var(--felt);border-radius:8px;background:var(--surface);padding:0;display:block;color:var(--ink)}
+.tile svg{display:block;width:100%;height:100%}
+.tile.cur{border-color:var(--line)}
+.tile.cur.on{border-color:var(--a1);box-shadow:0 0 0 2px color-mix(in srgb,var(--a1) 30%,transparent)}
+.tile.cur{cursor:ns-resize;touch-action:none;user-select:none;-webkit-user-select:none}
+.tile.hit{background:var(--hit);border-color:var(--hit);color:#fff}
+.tile.near{background:var(--near);border-color:var(--near);color:#fff}
+.tile.miss{background:var(--miss);border-color:var(--miss);color:#fff}
+.tile.empty{opacity:.55}
+.tile.clef{border:0;background:none}
+.tile .ln{stroke:currentColor;stroke-width:1;opacity:.55}
+.tile .ld,.tile .st{stroke:currentColor;stroke-width:1.3}
+.tile .hd{fill:currentColor}
+.tile .cf{font-family:"Noto Music","Segoe UI Symbol","Apple Symbols",serif;fill:currentColor}
+.tile .ghost .hd{fill:none;stroke:currentColor;stroke-width:1.1;stroke-dasharray:2 2;opacity:.6}
+.tile .ghost .st,.tile .ghost .ld{display:none}
+.reveal{animation:flip .5s ease-in-out both;animation-delay:calc(var(--i) * .18s)}
+@keyframes flip{0%{transform:rotateX(0)}50%{transform:rotateX(90deg);background:var(--surface);border-color:var(--line);color:var(--ink)}100%{transform:rotateX(0)}}
+@media (prefers-reduced-motion:reduce){.reveal{animation:none}}
+.keys{display:flex;flex-direction:column;gap:6px;width:100%;max-width:440px}
+.krow{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.key{aspect-ratio:5/8;border-radius:8px;border:1.5px solid var(--line);background:var(--felt);padding:0;cursor:pointer;color:var(--ink)}
+.key svg{display:block;width:100%;height:100%;pointer-events:none}
+.key.hit{background:var(--hit);border-color:var(--hit);color:#fff}
+.key.near{background:var(--near);border-color:var(--near);color:#fff}
+.key.miss{background:var(--miss);border-color:var(--miss);color:#fff;opacity:.6}
+.key .ln{stroke:currentColor;stroke-width:1;opacity:.55}.key .ld,.key .st{stroke:currentColor;stroke-width:1.3}.key .hd{fill:currentColor}
+.ctl{display:grid;grid-template-columns:repeat(4,1fr) 1.2fr 1.6fr;gap:5px}
+.ctl .btn{font-size:18px;padding:10px 0}
+.ctl .btn.wide{font-size:14px}
+.ansbox{display:flex;justify-content:center}
+.ans{display:block;width:min(100%,360px);color:var(--ink)}
+.ans .ln{stroke:currentColor;stroke-width:1;opacity:.6}.ans .ld,.ans .st{stroke:currentColor;stroke-width:1.3}.ans .hd,.ans .cf{fill:currentColor}.ans .cf{font-family:"Noto Music","Segoe UI Symbol",serif}
+</style>
+<link rel="stylesheet" href="puzz-feel.css?v=afefd904">
+<script src="puzz-feel.js?v=c51d13d4"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><a class="eyebrow" href="./">← The Puzz</a><h1>Clef<span>dle</span><span class="proto-tag">Prototype</span></h1><div class="sub" id="sub"></div></div>
+    <div class="tabs" role="group" aria-label="Mode"><button data-mode="daily" aria-pressed="true">Daily</button><button data-mode="endless" aria-pressed="false">Endless</button></div>
+  </header>
+  <div class="bar"><div class="row" id="endCtl" hidden><button class="btn" id="newBtn">New word</button></div><span></span><div class="row"><button class="btn" id="soundBtn" aria-pressed="true">Sound on</button><span class="timer" id="timer">0:00</span></div></div>
+  <section class="card">
+    <div class="grid" id="grid"></div>
+    <div class="hint" id="hint">Swipe a tile up or down to move its note (drag on a computer), or use ▲ ▼.</div>
+    <div class="keys" role="group" aria-label="Notes keyboard">
+      <div class="krow" id="tray"></div>
+      <div class="ctl"><button class="btn" id="prevBtn" aria-label="Previous tile">◀</button><button class="btn" id="upBtn" aria-label="Note up a step">▲</button><button class="btn" id="downBtn" aria-label="Note down a step">▼</button><button class="btn" id="nextBtn" aria-label="Next tile">▶</button><button class="btn wide" id="clearBtn" aria-label="Clear note">⌫</button><button class="btn primary wide" id="enterBtn">Enter</button></div>
+    </div>
+  </section>
+  <section class="win" id="win" hidden></section>
+  <details class="rules" id="rules"><summary>How to play</summary>
+    <p>Guess the hidden word in six tries, like Wordle, except every word is spelled in notes. The words only use the letters A to G, the names of the notes. Nothing on the page tells you which note is which: you read them.</p>
+    <p><b>Write</b> a guess by putting a note in each tile of the row: tap a tile, then swipe it up or down (drag with a mouse), use ▲ ▼ or the arrow keys, or tap a note on the keyboard underneath. Any octave of a note counts as that letter. Press Enter when the card is full. A guess must be a real word; if it isn't, you've probably misread a note.</p>
+    <p><b>Read</b> the result: a <span style="color:var(--hit);font-weight:700">green</span> note is the right letter in the right place, <span style="color:var(--near);font-weight:700">gold</span> is in the word somewhere else, and grey isn't in it. The keyboard underneath shows the seven notes, coloured by what you've learned, and tapping one writes it.</p>
+    <p>The clef and the word length change with the day: treble on Monday, Wednesday and Saturday, bass on Tuesday, Thursday and Sunday, and alto on Friday. Words are four letters on Monday and Thursday, five on Tuesday and Friday, six on Wednesday and Saturday, and seven on Sunday. Endless mode lets you pick.</p>
+  </details>
+</div>
+<script src="puzz-core.js?v=42c25c62"></script>
+<script src="streak.js?v=b0e29316"></script>
+<script src="stats.js?v=cdecbfbc"></script>
+<script>
+// shared helpers (hseed, mulberry, store, dayInfo, esc, fmt, Timer, wireCopy, setTabs, $) come from puzz-core.js
+const shuffle=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+
+// ---- words. Answers are everyday words; guesses can be any word in the list (SCOWL, as in Typeset).
+const ANSWERS={
+  4:'aced aged babe bade bead beef cage dead deaf deed edge face fade feed',
+  5:'adage added badge cadge caged decaf edged faced faded gaffe',
+  6:'accede bagged beaded beefed begged decade deface efface facade gagged',
+  7:'acceded baggage cabbage defaced effaced feedbag'};
+const VALID={
+  4:'abed aced aged babe bade bead beef caff cage ceca cede dace dead deaf deed edge egad face fade faff feed gaff gaga geed',
+  5:'adage added baaed badge cadge caged ceded decaf ebbed edged effed egged faced faded gaffe',
+  6:'accede bagged beaded bedded beefed begged cabbed cadged dabbed decade decaff deeded deface efface facade faffed gabbed gadded gaffed gagged',
+  7:'acceded baggage cabbage defaced effaced feedbag'};
+for(const k in ANSWERS){ANSWERS[k]=ANSWERS[k].split(' ');VALID[k]=new Set(VALID[k].split(' ').concat(ANSWERS[k]))}
+
+// ---- pitch. A note is a diatonic step d, with d=0 the C in the middle of the piano (C4); its letter is d mod 7.
+// On a staff, pos is steps above the middle line: lines at -4,-2,0,2,4, one ledger line each side at ±6.
+const NAMES='cdefgab', MAXPOS=6, TRIES=6;
+const CLEFS={
+  treble:{mid:6,glyph:'\u{1D11E}',name:'treble',size:40,dy:8},   // middle line B4; the curl circles G4 (pos -2)
+  bass:{mid:-6,glyph:'\u{1D122}',name:'bass',size:36,dy:-4},     // middle line D3; the dots sit around F3 (pos 2)
+  alto:{mid:0,glyph:'\u{1D121}',name:'alto',size:36,dy:0}};      // middle line C4
+const letterOf=d=>NAMES[((d%7)+7)%7];
+const freq=d=>{const o=Math.floor(d/7),k=((d%7)+7)%7;return 261.63*Math.pow(2,o+[0,2,4,5,7,9,11][k]/12)};
+
+// ---- the day's puzzle: clef and length by weekday, answer from that length's list in a fixed shuffled order
+const WEEK={0:['bass',7],1:['treble',4],2:['bass',5],3:['treble',6],4:['bass',4],5:['alto',5],6:['treble',6]};
+function daily(d){const [clef,len]=WEEK[d.wk],same=[0,1,2,3,4,5,6].filter(w=>WEEK[w][1]===len),week=Math.floor((d.num-1)/7);
+  const order=shuffle(ANSWERS[len],mulberry(hseed('clefdle-'+len))),i=(week*same.length+same.indexOf(d.wk))%order.length;
+  return{clef,len,word:order[i]}}
+function endless(code){const r=mulberry(hseed('clefdle-e-'+code)),len=[4,5,6][Math.floor(r()*3)],clef=['treble','bass','alto'][Math.floor(r()*3)];
+  return{clef,len,word:ANSWERS[len][Math.floor(r()*ANSWERS[len].length)]}}
+
+// Wordle scoring: right place first, then the rest by count, so a doubled letter only lights up as often as it appears.
+function score(guess,word){const res=Array(word.length).fill('miss'),left={};
+  [...word].forEach((c,i)=>{if(guess[i]===c)res[i]='hit';else left[c]=(left[c]||0)+1});
+  [...guess].forEach((c,i)=>{if(res[i]!=='hit'&&left[c]){res[i]='near';left[c]--}});return res}
+
+// ---- drawing. A tile is a snippet of staff: lines at pos -4..4 and room for one ledger line either side.
+// y grows downward, 4 units per step; a tile's viewBox is 30 x 60 units around the middle line.
+const SP=4,VB='-15 -30 30 60',KVB='-15 -24 30 48';
+const yOf=pos=>-pos*SP;
+function lines(w){let s='';for(const p of [-4,-2,0,2,4])s+='<line class="ln" x1="'+(-w)+'" x2="'+w+'" y1="'+yOf(p)+'" y2="'+yOf(p)+'"/>';return s}
+function noteSVG(pos,cls){let s='<g class="'+(cls||'')+'">';
+  for(let p=6;p<=pos;p+=2)s+='<line class="ld" x1="-8" x2="8" y1="'+yOf(p)+'" y2="'+yOf(p)+'"/>';
+  for(let p=-6;p>=pos;p-=2)s+='<line class="ld" x1="-8" x2="8" y1="'+yOf(p)+'" y2="'+yOf(p)+'"/>';
+  const y=yOf(pos);
+  s+=pos>=0?'<line class="st" x1="-4.4" x2="-4.4" y1="'+(y+1)+'" y2="'+(y+25)+'"/>':'<line class="st" x1="4.4" x2="4.4" y1="'+(y-1)+'" y2="'+(y-25)+'"/>';
+  return s+'<ellipse class="hd" cx="0" cy="'+y+'" rx="5.4" ry="3.8" transform="rotate(-20 0 '+y+')"/></g>'}
+function tileSVG(pos,ghost){return '<svg viewBox="'+VB+'" aria-hidden="true">'+lines(15)+(pos!=null?noteSVG(pos):ghost?noteSVG(0,'ghost'):'')+'</svg>'}
+function clefSVG(clef){const C=CLEFS[clef];return '<svg viewBox="-12 -30 24 60" aria-hidden="true">'+lines(12)+'<text class="cf" x="-10" y="'+C.dy+'" font-size="'+C.size+'">'+C.glyph+'</text></svg>'}
+// the answer as one small staff, for the finish panel
+function answerSVG(clef,poss){const C=CLEFS[clef],W=24+poss.length*30;let s='<svg class="ans" viewBox="-12 -30 '+W+' 60" aria-hidden="true">';
+  for(const p of [-4,-2,0,2,4])s+='<line class="ln" x1="-12" x2="'+(W-12)+'" y1="'+yOf(p)+'" y2="'+yOf(p)+'"/>';
+  s+='<text class="cf" x="-10" y="'+C.dy+'" font-size="'+C.size+'">'+C.glyph+'</text>';
+  poss.forEach((p,i)=>{s+='<g transform="translate('+(27+i*30)+' 0)">'+noteSVG(p)+'</g>'});return s+'</svg>'}
+
+// ---- sound: a short soft tone for each note you write or tap (optional)
+let ac=null,soundOn=store.get('clefdle-sound')!==false;
+function tone(d){if(!soundOn)return;try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime;
+  o.type='triangle';o.frequency.value=freq(d);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.18,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+.45);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.5)}catch(e){}}
+
+// ---- state
+let mode='daily',Pz=null,st=null,revealRow=-1;
+const mid=()=>CLEFS[Pz.clef].mid;
+const HINT='Swipe a tile up or down to move its note (drag on a computer), or use ▲ ▼.';
+function load(m,code){mode=m;setTabs(m);$('endCtl').hidden=m!=='endless';$('win').hidden=true;Timer.stop();let saved=null;
+  if(m==='daily'){const d=dayInfo();Pz=daily(d);Pz.label='#'+d.num+' · '+d.label;Pz.iso=d.iso;saved=store.get('clefdle-daily');if(saved&&saved.iso!==d.iso)saved=null}
+  else{const c=code||newCode();Pz=endless(c);Pz.label='Endless · '+c;try{history.replaceState(null,'','#'+c)}catch(e){}}
+  $('sub').textContent=(m==='daily'?'Daily '+Pz.label:Pz.label)+' · '+CLEFS[Pz.clef].name+' clef · '+Pz.len+' notes';
+  st=saved?saved.st:{guesses:[],cur:Array(Pz.len).fill(null),slot:0,elapsed:0,started:false,done:false,won:false};
+  $('timer').textContent=fmt(st.elapsed);hint(HINT);render();
+  if(st.done)showWin();else if(st.started)Timer.start(st,$('timer'))}
+function persist(){if(mode==='daily')store.set('clefdle-daily',{iso:Pz.iso,st})}
+function hint(t,c){$('hint').textContent=t;$('hint').className='hint '+(c||'')}
+
+// what each letter is known to be: hit beats near beats miss
+function known(){const k={};st.guesses.forEach(g=>g.forEach(n=>{const L=letterOf(n.d),r=n.res,o=k[L];
+  if(!o||r==='hit'||(r==='near'&&o==='miss'))k[L]=r}));return k}
+const SAY={hit:'right place',near:'in the word elsewhere',miss:'not in the word'};
+
+function render(){
+  let html='';
+  for(let r=0;r<TRIES;r++){const g=st.guesses[r],isCur=!st.done&&r===st.guesses.length;
+    html+='<div class="grow" data-r="'+r+'" style="--n:'+Pz.len+'"><div class="tile clef">'+clefSVG(Pz.clef)+'</div>';
+    for(let i=0;i<Pz.len;i++){
+      if(g){const n=g[i];html+='<div class="tile '+n.res+(r===revealRow?' reveal':'')+'" style="--i:'+i+'" aria-label="'+SAY[n.res]+'">'+tileSVG(n.d-mid())+'</div>'}
+      else if(isCur){const d=st.cur[i];html+='<div class="tile cur'+(i===st.slot?' on':'')+'" data-i="'+i+'" aria-label="Tile '+(i+1)+(d==null?', empty':'')+'">'+tileSVG(d==null?null:d-mid(),true)+'</div>'}
+      else html+='<div class="tile empty">'+tileSVG(null,false)+'</div>'}
+    html+='</div>'}
+  $('grid').innerHTML=html;revealRow=-1;
+  document.querySelectorAll('.ctl button').forEach(b=>b.disabled=st.done);
+  // the keyboard: the seven letters once each, climbing from just under the middle line
+  const k=known();let keys='';
+  for(let i=0;i<7;i++)keys+='<button class="key '+(k[letterOf(mid()-3+i)]||'')+'" data-k="'+i+'" aria-label="Scale note '+(i+1)+'"><svg viewBox="'+KVB+'">'+lines(15)+noteSVG(i-3)+'</svg></button>';
+  $('tray').innerHTML=keys;
+}
+
+// ---- writing
+function begin(){if(!st.started){st.started=true;Timer.start(st,$('timer'))}}
+function setNote(d){if(st.done)return;begin();
+  d=Math.max(mid()-MAXPOS,Math.min(mid()+MAXPOS,d));if(st.cur[st.slot]===d)return;
+  st.cur[st.slot]=d;tone(d);if(window.Puzz&&Puzz.tick)Puzz.tick();persist();render()}
+// a new note starts where the one before it is, or on the middle line
+function startFor(i){for(let j=i-1;j>=0;j--)if(st.cur[j]!=null)return st.cur[j];return mid()}
+function dial(step){const c=st.cur[st.slot];setNote(c==null?startFor(st.slot):c+step)}
+function move(k){st.slot=Math.max(0,Math.min(Pz.len-1,st.slot+k));const c=st.cur[st.slot];if(c!=null)tone(c);render()}
+// Swipe (or drag) a tile in the row you're writing: up raises the note, down lowers it.
+let drag=null;
+$('grid').addEventListener('pointerdown',e=>{const t=e.target.closest('.tile.cur');if(!t||st.done)return;e.preventDefault();
+  st.slot=+t.dataset.i;const h=t.getBoundingClientRect().height;
+  if(st.cur[st.slot]==null)setNote(startFor(st.slot));else{tone(st.cur[st.slot]);render()}
+  drag={y:e.clientY,d:st.cur[st.slot],px:Math.max(7,h/15*1.4),id:e.pointerId}});
+addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;setNote(drag.d+Math.round((drag.y-e.clientY)/drag.px))},{passive:true});
+addEventListener('pointerup',()=>{drag=null});
+addEventListener('pointercancel',()=>{drag=null});
+$('grid').addEventListener('wheel',e=>{const t=e.target.closest('.tile.cur');if(st.done||!t)return;e.preventDefault();st.slot=+t.dataset.i;dial(e.deltaY<0?1:-1)},{passive:false});
+// tap a finished row to hear it
+$('grid').addEventListener('click',e=>{const r=e.target.closest('.grow');if(!r||!soundOn)return;const g=st.guesses[+r.dataset.r];if(g)g.forEach((n,i)=>setTimeout(()=>tone(n.d),i*260))});
+$('tray').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||st.done)return;setNote(mid()-3+(+b.dataset.k));if(st.slot<Pz.len-1){st.slot++;render()}});
+$('upBtn').onclick=()=>dial(1);$('downBtn').onclick=()=>dial(-1);$('prevBtn').onclick=()=>move(-1);$('nextBtn').onclick=()=>move(1);
+$('clearBtn').onclick=()=>{if(st.done)return;if(st.cur[st.slot]==null&&st.slot>0)st.slot--;st.cur[st.slot]=null;persist();render()};
+$('enterBtn').onclick=submit;
+addEventListener('keydown',e=>{if(!st||st.done||e.target.closest('input,textarea,select,summary'))return;
+  const k={ArrowUp:()=>dial(1),ArrowDown:()=>dial(-1),ArrowLeft:()=>move(-1),ArrowRight:()=>move(1),Enter:submit,Backspace:()=>$('clearBtn').click()}[e.key];
+  // Letter keys do nothing on purpose: the point is to read and write the notes.
+  if(k){e.preventDefault();k()}});
+function soundLabel(){$('soundBtn').textContent=soundOn?'Sound on':'Sound off';$('soundBtn').setAttribute('aria-pressed',soundOn)}
+$('soundBtn').onclick=()=>{soundOn=!soundOn;store.set('clefdle-sound',soundOn);soundLabel()};soundLabel();
+
+function submit(){if(st.done)return;
+  if(st.cur.some(d=>d==null)){hint('Write a note in every tile first.','bad');shake();return}
+  const guess=st.cur.map(letterOf).join('');
+  if(!VALID[Pz.len].has(guess)){hint('That doesn’t spell a word in the list. Read each note again.','bad');shake();return}
+  const res=score(guess,Pz.word);st.guesses.push(st.cur.map((d,i)=>({d,res:res[i]})));revealRow=st.guesses.length-1;
+  const won=res.every(r=>r==='hit');
+  if(won||st.guesses.length>=TRIES){st.done=true;st.won=won;Timer.stop()}
+  else{st.cur=Array(Pz.len).fill(null);st.slot=0}
+  persist();render();
+  if(won){hint('');if(window.Puzz&&Puzz.thud)Puzz.thud()}
+  else if(!st.done)hint(res.some(r=>r!=='miss')?'Read the colours, then write the next row.':'None of those notes are in the word.');
+  else hint('');
+  if(st.done)setTimeout(showWin,revealRow<0?0:Pz.len*180+500)}
+function shake(){const w=$('grid').children[st.guesses.length];if(!w)return;w.classList.remove('shake');void w.offsetWidth;w.classList.add('shake')}
+
+function shareText(){const sq={hit:'🟩',near:'🟨',miss:'⬜'},C=CLEFS[Pz.clef];
+  return 'The Puzz · Clefdle '+Pz.label+'\n🎼 '+C.name[0].toUpperCase()+C.name.slice(1)+' clef · '+(st.won?st.guesses.length:'X')+'/'+TRIES+' · ⏱ '+fmt(st.elapsed)+'\n'+st.guesses.map(g=>g.map(n=>sq[n.res]).join('')).join('\n')}
+function showWin(){if(mode==='daily'&&window.Kitchen)Kitchen.mark('cf');const w=$('win');w.hidden=false;w.style.borderColor=st.won?'var(--ok)':'var(--line)';
+  // The answer, written in this clef, then (only now) spelled out.
+  const base=mid()-3,poss=[...Pz.word].map(c=>base+((NAMES.indexOf(c)-((base%7)+7)%7)+7)%7-mid());
+  const n=st.guesses.length;
+  w.innerHTML='<h2>'+(st.won?(n<=2?'Sight-read!':n<=4?'Nicely read':'Got it'):'Out of rows')+'</h2>'+
+    '<div class="ansbox">'+answerSVG(Pz.clef,poss)+'</div>'+
+    '<p class="sub" style="margin:0;text-align:center">The word was <b style="letter-spacing:.08em">'+esc(Pz.word.toUpperCase())+'</b>.</p>'+
+    '<pre id="shareTxt">'+esc(shareText())+'</pre><div class="row"><button class="btn primary" id="copyBtn">Copy result</button>'+(mode==='endless'?'<button class="btn" id="againBtn">New word</button>':'<span class="sub">A new word at midnight.</span>')+'</div>';
+  wireCopy($('copyBtn'),shareText,'shareTxt');if($('againBtn'))$('againBtn').onclick=()=>load('endless');
+  if(mode==='daily'&&window.PuzzStats)PuzzStats.solve('cf',{seconds:st.elapsed,meta:{guesses:n,won:st.won?1:0,len:Pz.len,clef:Pz.clef}},w)}
+
+document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>load(b.dataset.mode));$('newBtn').onclick=()=>load('endless');
+(function(){const h=(location.hash||'').slice(1);if(/^[a-z0-9]{5}$/.test(h))load('endless',h);else{load('daily');if(!store.get('clefdle-seen')){$('rules').open=true;store.set('clefdle-seen',1)}}})();
+</script>
+
+</body>
+</html>
