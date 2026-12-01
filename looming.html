@@ -158,9 +158,10 @@ details.rules p{margin:8px 0 0}
   </section>
 
   <details class="rules" id="rules"><summary>How to play</summary>
-    <p><b>Spin:</b> chain the yarn balls into words of three letters or more (drag across them, or tap them and press Stitch). Every word spins yarn, plus a few seconds of everything your workshop makes. Find half a skein's words to finish it and crochet a free granny square.</p>
-    <p><b>Workshop:</b> spend yarn on helpers, who spin yarn all by themselves, even while you're away (up to eight hours). Each kind of helper has upgrades that double its speed. Now and then a golden lucky skein drifts by: tap it for seven times the yarn for 77 seconds.</p>
-    <p><b>The Dread:</b> a big soft monster who loves yarn. Feed it to level it up: each level makes everything 10% faster and unlocks a new kind of helper. Ten levels in this beta.</p>
+    <p><b>Spin:</b> chain the yarn balls into words of three letters or more (drag across them, or tap them and press Stitch). Every word spins yarn, plus a second of everything your workshop makes for each letter.</p>
+    <p><b>Workers come from skeins:</b> find half a skein's words to finish it, and it crochets workers: a granny square to start with, and one of every other kind you have the pattern for. Workers spin yarn all by themselves, even while you're away (up to eight hours).</p>
+    <p><b>Upgrades</b> are what yarn is for: new patterns (so skeins crochet bigger helpers), Extra hooks (more workers from every skein), upgrades that double a kind's speed, Plumper yarn and a Bigger hook. Now and then a golden lucky skein drifts by: tap it for seven times the yarn for 77 seconds.</p>
+    <p><b>The Dread:</b> a big soft monster who loves yarn. Feed it to level it up: each level makes everything 10% faster and lets you buy the next pattern. Ten levels in this beta.</p>
     <p>Everything is saved on this device.</p>
   </details>
   <p class="muted" style="text-align:center;margin:0">Beta · saved on this device · <button class="btn" id="resetBtn" style="min-height:0;font-size:12px;padding:3px 10px">Start over</button></p>
@@ -199,23 +200,28 @@ function newSkein(size){
   const {root,rs,answers}=best,bonus=EXTRA.filter(w=>w.length<=size&&fits(w,rs)&&!answers.includes(w));
   return{letters:shuffleA([...root]),answers,bonus,found:[],bonusFound:[],need:Math.ceil(answers.length/2)}}
 
-// ===================== the economy: 10 helpers, 10 Dread levels =====================
-// Each helper is about ten times the last; each costs 15% more for every one you own (Cookie Clicker's curve).
+// ===================== the economy: workers come only from finished skeins; yarn buys upgrades =====================
+// Each finished skein crochets workers: one of every kind whose pattern you own, times Extra hooks. Yarn buys the
+// patterns (each Dread level makes the next one buyable), Extra hooks, four x2 upgrades per kind, Plumper yarn and
+// the Bigger hook, and feeds the Dread. Each kind spins ~4.5x the last; prices rise ~20x a level. A toy pacing check
+// (two 10-minute visits a day) put Dread level 10 around day 18.
 const HELPERS=[
-  {id:'sq',    name:'Granny squares',   one:'granny square',   cost:15,     rate:0.2,   color:'#E07A9C', ic:'▦', ups:['Steel hooks','Tea break','Squishier stuffing','Matching scarves']},
-  {id:'doily', name:'Doily looms',      one:'doily loom',      cost:120,    rate:1.2,   color:'#9B86D9', ic:'✿', ups:['Lace patterns','Doily duet','Starched edges','Grand doily']},
-  {id:'wheel', name:'Spinning wheels',  one:'spinning wheel',  cost:1.1e3,  rate:8,     color:'#B07B55', ic:'❂', ups:['Oiled spokes','Foot pedal','Double treadle','Spinning song']},
-  {id:'ami',   name:'Amigurumi crew',   one:'amigurumi',       cost:1.2e4,  rate:47,    color:'#5DB8A8', ic:'ʕ', ups:['Button eyes','Tiny hats','Crew songs','Amigurumi union']},
-  {id:'sheep', name:'Woolly sheep',     one:'woolly sheep',    cost:1.3e5,  rate:260,   color:'#A8A29A', ic:'☁', ups:['Fluffier fleece','Sheep naps','Shearing party','Woolly wonders']},
-  {id:'quilt', name:'Quilting circles', one:'quilting circle', cost:1.4e6,  rate:1400,  color:'#F2A65A', ic:'◫', ups:['Gossip circle','Thimbles','Patchwork plans','Quilt-a-thon']},
-  {id:'engine',name:'Blanket engines',  one:'blanket engine',  cost:2e7,    rate:7800,  color:'#C98BD6', ic:'⚙', ups:['Warm boilers','Cozy pistons','Turbo tassels','Snuggle drive']},
-  {id:'sat',   name:'Sweater satellites',one:'sweater satellite',cost:3.3e8,rate:44000, color:'#6FA1E0', ic:'✦', ups:['Knitted antennas','Orbiting mittens','Cardigan constellation','Sweater galaxy']},
-  {id:'comet', name:'Cozy comets',      one:'cozy comet',      cost:5.1e9,  rate:2.6e5, color:'#E8B84A', ic:'☄', ups:['Pom-pom tails','Shooting stitches','Comet cocoa','Stardust skeins']},
-  {id:'sing',  name:'The Yarn Singularity',one:'singularity',  cost:7.5e10, rate:1.6e6, color:'#4B3A2E', ic:'◎', ups:['Infinite loops','Eternal skein','Knot theory','The Big Stitch']},
+  {id:'sq',    name:'Granny squares',   one:'granny square',   cost:15,     color:'#E07A9C', ic:'▦', ups:['Steel hooks','Tea break','Squishier stuffing','Matching scarves']},
+  {id:'doily', name:'Doily looms',      one:'doily loom',      cost:120,    color:'#9B86D9', ic:'✿', ups:['Lace patterns','Doily duet','Starched edges','Grand doily']},
+  {id:'wheel', name:'Spinning wheels',  one:'spinning wheel',  cost:2520,   color:'#B07B55', ic:'❂', ups:['Oiled spokes','Foot pedal','Double treadle','Spinning song']},
+  {id:'ami',   name:'Amigurumi crew',   one:'amigurumi',       cost:52920,  color:'#5DB8A8', ic:'ʕ', ups:['Button eyes','Tiny hats','Crew songs','Amigurumi union']},
+  {id:'sheep', name:'Woolly sheep',     one:'woolly sheep',    cost:1.11e6, color:'#A8A29A', ic:'☁', ups:['Fluffier fleece','Sheep naps','Shearing party','Woolly wonders']},
+  {id:'quilt', name:'Quilting circles', one:'quilting circle', cost:2.33e7, color:'#F2A65A', ic:'◫', ups:['Gossip circle','Thimbles','Patchwork plans','Quilt-a-thon']},
+  {id:'engine',name:'Blanket engines',  one:'blanket engine',  cost:4.9e8,  color:'#C98BD6', ic:'⚙', ups:['Warm boilers','Cozy pistons','Turbo tassels','Snuggle drive']},
+  {id:'sat',   name:'Sweater satellites',one:'sweater satellite',cost:1.03e10,color:'#6FA1E0', ic:'✦', ups:['Knitted antennas','Orbiting mittens','Cardigan constellation','Sweater galaxy']},
+  {id:'comet', name:'Cozy comets',      one:'cozy comet',      cost:2.16e11,color:'#E8B84A', ic:'☄', ups:['Pom-pom tails','Shooting stitches','Comet cocoa','Stardust skeins']},
+  {id:'sing',  name:'The Yarn Singularity',one:'singularity',  cost:4.54e12,color:'#4B3A2E', ic:'◎', ups:['Infinite loops','Eternal skein','Knot theory','The Big Stitch']},
 ];
-const UP_AT=[1,10,25,50], UP_COST=[10,50,500,5000];   // upgrade k of a helper: needs UP_AT[k] owned, costs base × UP_COST[k]
-// Feeding the Dread: level L+1 costs DREAD[L]. Level k (1-9) unlocks helper k+1; level 10 finishes the beta.
-const DREAD=[50,500,5e3,6e4,6.5e5,1e7,1.6e8,2.5e9,3.7e10,5e11];
+HELPERS.forEach((h,k)=>h.rate=0.4*Math.pow(4.5,k));   // yarn a second per worker: 0.4, 1.8, 8.1 … about 300k
+const UP_AT=[1,10,25,50], UP_COST=[20,200,3000,60000];   // x2 upgrade j of a kind: needs UP_AT[j] owned, costs its pattern price × UP_COST[j]
+const hooksCost=n=>Math.round(180*Math.pow(11,n));       // Extra hooks: each level is one more worker of every kind per skein
+// Feeding the Dread: level L+1 costs DREAD[L]. Level k (1-9) lets you buy pattern k; level 10 finishes the beta.
+const DREAD=[...Array(10)].map((_,k)=>Math.round(60*Math.pow(19,k)));
 const DREAD_SAY=['The Dread is curled up, peckish for yarn.','The Dread wiggles happily.','The Dread hums a soft little song.','The Dread is getting wonderfully fluffy.','The Dread purrs like a kettle.','The Dread has started a scarf of its own.','The Dread is enormous and very content.','The Dread waves at the sweater satellites.','The Dread is making wishes on comets.','The Dread is fluffier than the night sky.','The Dread is complete: the coziest monster in all the world.'];
 const HOOK_AT=[2,4,6], HOOK_COST=[300,6e4,1e7];
 const plumpCost=n=>Math.round(25*Math.pow(2.6,n));
@@ -223,19 +229,19 @@ const NAMES=['Pip','Mabel','Button','Dot','Clover','Toffee','Bramble','Pippin','
 const YARNS=['#E07A9C','#F2A65A','#E8D25A','#8CC67A','#5DB8A8','#6FA1E0','#9B86D9','#C98BD6','#F08F7A','#7FC3E0'];
 
 // ===================== state =====================
-const KEY='looming-v2',AWAY_CAP=8*3600;
-const fresh=()=>({yarn:0,total:0,dread:0,own:{},ups:{},plump:0,hook:0,skein:null,skeinNo:1,last:Date.now(),buffUntil:0,words:0});
+const KEY='looming-v3',AWAY_CAP=8*3600;
+const fresh=()=>({yarn:0,total:0,dread:0,own:{},ups:{},pat:{},hooks:0,plump:0,hook:0,skein:null,skeinNo:1,last:Date.now(),buffUntil:0,words:0});
 let S=Object.assign(fresh(),store.get(KEY)||{});
 const own=id=>S.own[id]||0;
 const size=()=>5+S.hook;
+const perSkein=()=>1+S.hooks;
 const dreadMult=()=>1+0.1*S.dread;
 const buffMult=()=>Date.now()<S.buffUntil?7:1;
-const helperCost=(h,n=own(h.id))=>Math.ceil(h.cost*Math.pow(1.15,n));
 const helperRate=h=>h.rate*Math.pow(2,h.ups.filter((_,k)=>S.ups[h.id+k]).length)*dreadMult();
 const baseRate=()=>HELPERS.reduce((t,h)=>t+own(h.id)*helperRate(h),0);
 const rate=()=>baseRate()*buffMult();
-const unlocked=i=>i===0||S.dread>=i;
-const wordYarn=len=>len*(len-1)/2*Math.pow(1.5,S.plump)*dreadMult()*buffMult()+rate()*len*2;   // + 2 seconds of the workshop per letter
+const unlocked=i=>i===0||!!S.pat[HELPERS[i].id];        // a kind's pattern is owned: finished skeins crochet it
+const wordYarn=len=>len*(len-1)/2*Math.pow(1.5,S.plump)*dreadMult()*buffMult()+rate()*len;   // + 1 second of the workshop per letter
 function save(){S.last=Date.now();store.set(KEY,S)}
 if(!S.skein)S.skein=newSkein(size());
 
@@ -294,18 +300,22 @@ function drawScene(){const o=id=>own(id)>0,n=own('sq');
   h+=`<div class="squares">${sq}</div>`;if(n>16)h+=`<span class="more">+${fmtN(n-16)} more squares</span>`;
   if(o('engine')){let b='';for(let i=0;i<28;i++)b+=`<svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" style="flex:none"><rect x="1" y="1" width="22" height="22" rx="4" fill="${YARNS[i%10]}"/><rect x="6" y="6" width="12" height="12" rx="3" fill="${YARNS[(i+4)%10]}"/></svg>`;
     h+=`<div class="el" style="left:0;right:0;bottom:16px;height:30px;background:#8E6A4E;box-shadow:inset 0 4px 0 #A9835F,inset 0 -4px 0 #6E5038;overflow:hidden"><div class="beltrow" style="display:flex;gap:10px;width:200%;padding:5px 0 0 6px">${b}</div></div>`}
-  if(!n)h+=`<div class="el" style="left:16px;right:16px;bottom:70px;text-align:center;font:600 15px var(--display);color:var(--muted)">An empty little workshop. Finish a skein or crochet your first granny square.</div>`;
+  if(!n)h+=`<div class="el" style="left:16px;right:16px;bottom:70px;text-align:center;font:600 15px var(--display);color:var(--muted)">An empty little workshop. Finish a skein to crochet your first granny square.</div>`;
   $('scene').innerHTML=h;placeLucky()}
-function drawHelpers(){let h='';HELPERS.forEach((hp,i)=>{
-    if(!unlocked(i)){if(i===S.dread+1||i===1&&S.dread===0)h+=`<div class="hp locked"><div class="ic" style="background:#CDBBA6">?</div><div><b>Something new…</b><div class="sub">Feed the Dread to level ${i} to find out</div></div><span class="muted">Locked</span></div>`;return}
-    const c=helperCost(hp),n=own(hp.id);
-    h+=`<div class="hp"><div class="ic" style="background:${hp.color}">${n?fmtN(n):hp.ic}</div><div><b>${hp.name}</b><div class="sub">${fmtN(helperRate(hp))} a second each${n?` · ${fmtN(helperRate(hp)*n)} in all`:''}</div></div><button class="btn primary" data-buy="${i}" ${S.yarn<c?'disabled':''}>${fmtN(c)}</button></div>`});
+// Your workers, kind by kind. They only come from finished skeins: each skein crochets perSkein() of every kind you know.
+function drawHelpers(){let h=`<div class="hp" style="grid-template-columns:1fr;background:#FFF6E4"><div class="sub" style="font-size:13px">Every finished skein crochets <b>${perSkein()}</b> of each kind you have the pattern for. Buy patterns and Extra hooks in Upgrades.</div></div>`;
+  HELPERS.forEach((hp,i)=>{
+    if(!unlocked(i)){const can=S.dread>=i;if(can||i===S.dread+1)h+=`<div class="hp locked"><div class="ic" style="background:#CDBBA6">?</div><div><b>${can?hp.name:'Something new…'}</b><div class="sub">${can?`Buy the ${hp.one} pattern in Upgrades`:`Feed the Dread to level ${i} to find out`}</div></div><span class="muted">${can?'Pattern':'Locked'}</span></div>`;return}
+    const n=own(hp.id);
+    h+=`<div class="hp"><div class="ic" style="background:${hp.color}">${n?fmtN(n):hp.ic}</div><div><b>${hp.name}</b><div class="sub">${fmtN(helperRate(hp))} a second each${n?` · ${fmtN(helperRate(hp)*n)} in all`:''}</div></div><span class="muted" style="font:700 12px var(--display)">+${perSkein()} a skein</span></div>`});
   $('helpers').innerHTML=h}
 function upgradesOpen(){const list=[];
+  HELPERS.forEach((hp,i)=>{if(i&&!unlocked(i)&&S.dread>=i)list.push({id:'pat-'+hp.id,name:`${hp.one[0].toUpperCase()+hp.one.slice(1)} pattern`,what:`Skeins also crochet ${hp.name.toLowerCase()}`,cost:hp.cost,star:1})});
+  list.push({id:'hooks',name:`Extra hooks ${S.hooks+1}`,what:`${perSkein()+1} workers of each kind a skein`,cost:hooksCost(S.hooks)});
   list.push({id:'plump',name:`Plumper yarn ${S.plump+1}`,what:'Words spin 50% more yarn',cost:plumpCost(S.plump)});
   if(S.hook<3&&S.dread>=HOOK_AT[S.hook])list.push({id:'hook',name:`Bigger hook ${S.hook+1}`,what:`${6+S.hook} yarn balls a skein`,cost:HOOK_COST[S.hook]});
   HELPERS.forEach((hp,i)=>{if(!unlocked(i))return;hp.ups.forEach((nm,k)=>{if(S.ups[hp.id+k]||own(hp.id)<UP_AT[k])return;list.push({id:hp.id+k,name:nm,what:`${hp.name} twice as fast`,cost:hp.cost*UP_COST[k]})})});
-  return list.sort((a,b)=>a.cost-b.cost).slice(0,8)}
+  return list.sort((a,b)=>(b.star||0)-(a.star||0)||a.cost-b.cost).slice(0,9)}
 function drawUps(){const l=upgradesOpen();$('ups').innerHTML=l.map(u=>`<button class="up" data-upg="${u.id}" ${S.yarn<u.cost?'disabled':''}>${esc(u.name)} · ${fmtN(u.cost)}<small>${esc(u.what)}</small></button>`).join('')||'<span class="muted">Buy more helpers to find upgrades.</span>'}
 
 // ---- The Dread
@@ -321,14 +331,14 @@ function monsterSVG(lvl){const s=1+Math.min(lvl,10)*0.05,fluff=Math.min(lvl,8);l
     <g fill="#fff"><circle cx="${100-19*s}" cy="113" r="3.4"/><circle cx="${100+25*s}" cy="113" r="3.4"/></g>
     <circle cx="${100-38*s}" cy="134" r="7" fill="#F4A7B9" opacity=".8"/><circle cx="${100+38*s}" cy="134" r="7" fill="#F4A7B9" opacity=".8"/>
     <path d="M90,136 Q100,${144+Math.min(lvl,5)} 110,136" stroke="#4B3A2E" stroke-width="3" fill="none" stroke-linecap="round"/>${scarf}</g></svg>`}
-const LEVEL_GIFT=i=>i<=9?`Unlocks ${HELPERS[i].name.toLowerCase()}${HOOK_AT.includes(i)?' and a bigger hook':''}`:'The Dread is complete (end of the beta)';
+const LEVEL_GIFT=i=>i<=9?`Unlocks the ${HELPERS[i].one} pattern${HOOK_AT.includes(i)?' and a bigger hook':''}`:'The Dread is complete (end of the beta)';
 function drawDread(){$('monster').innerHTML=monsterSVG(S.dread);$('dreadLvl').textContent=`The Dread · level ${S.dread} of 10`;
   $('dreadSay').textContent=DREAD_SAY[Math.min(S.dread,10)];
   if(S.dread<10){const c=DREAD[S.dread];$('feedBtn').hidden=false;$('feedBtn').textContent=`Feed ${fmtN(c)} yarn`;$('feedBtn').disabled=S.yarn<c}else $('feedBtn').hidden=true;
   let p='';for(let i=1;i<=10;i++){const st=i<=S.dread?'done':i===S.dread+1?'next':'locked';
     p+=`<div class="step ${st}"><span class="n">${i}</span><span><b style="font:700 14px var(--display)">${LEVEL_GIFT(i)}</b><br><span class="muted">${st==='done'?'Done':st==='next'?`Feed ${fmtN(DREAD[i-1])} yarn`:''}</span></span></div>`}
   $('path').innerHTML=p}
-function drawDots(){if(tab!=='shop'){const can=HELPERS.some((h,i)=>unlocked(i)&&S.yarn>=helperCost(h))||upgradesOpen().some(u=>S.yarn>=u.cost);$('shopDot').hidden=!can}
+function drawDots(){if(tab!=='shop'){const can=upgradesOpen().some(u=>S.yarn>=u.cost);$('shopDot').hidden=!can}
   if(tab!=='dread')$('dreadDot').hidden=!(S.dread<10&&S.yarn>=DREAD[S.dread])}
 function drawAll(){drawPurse();drawDots();if(tab==='spin'){drawRing();drawFound()}if(tab==='shop'){drawScene();drawUps();drawHelpers()}if(tab==='dread')drawDread()}
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2600)}
@@ -345,16 +355,22 @@ function stitch(){const k=S.skein,w=chain.map(i=>k.letters[i]).join('');
   else if(k.bonus.includes(w)){const y=wordYarn(w.length)*0.5;k.bonusFound.push(w);earn(y);toast(`Bonus ${w.toUpperCase()} · +${fmtN(y)} yarn`)}
   else{flashChain('bad');return}
   flashChain('good');save();drawPurse();drawFound();drawDots()}
+// Finishing a skein is the only way to get workers: it crochets perSkein() of every kind whose pattern you own.
 function finishSkein(){const k=S.skein;
-  if(k.found.length>=k.need){const n=own('sq');S.own.sq=n+1;const name=NAMES[n%NAMES.length]+(n>=NAMES.length?' '+(Math.floor(n/NAMES.length)+1):'');
-    const bonus=wordYarn(size())*2+rate()*30;earn(bonus);toast(`${name} the granny square joined the workshop! +${fmtN(bonus)} yarn`);if(window.Puzz&&Puzz.thud)Puzz.thud();
+  if(k.found.length>=k.need){const n=own('sq'),m=perSkein(),made=[];
+    HELPERS.forEach((h,i)=>{if(unlocked(i)){S.own[h.id]=own(h.id)+m;made.push(`${m} ${m>1?h.name.toLowerCase():h.one}`)}});
+    const name=NAMES[n%NAMES.length]+(n>=NAMES.length?' '+(Math.floor(n/NAMES.length)+1):'');
+    const bonus=wordYarn(size())*2+rate()*30;earn(bonus);
+    toast(made.length===1&&m===1?`${name} the granny square joined the workshop! +${fmtN(bonus)} yarn`:`Skein finished! Crocheted ${made.join(', ')}. +${fmtN(bonus)} yarn`);if(window.Puzz&&Puzz.thud)Puzz.thud();
     S.skeinNo++;S.skein=newSkein(size());chain=[];save();drawAll()}
-  else if(confirm('Start a new skein? This one won’t crochet a granny square.')){S.skein=newSkein(size());chain=[];save();drawAll()}}
-function buyHelper(i){const h=HELPERS[i],c=helperCost(h);if(!unlocked(i)||S.yarn<c)return;S.yarn-=c;S.own[h.id]=own(h.id)+1;
-  if(own(h.id)===1)toast(`Your first ${h.one} arrived!`);if(window.Puzz&&Puzz.tick)Puzz.tick();save();drawAll()}
+  else if(confirm('Start a new skein? This one won’t crochet any workers.')){S.skein=newSkein(size());chain=[];save();drawAll()}}
 function buyUpgrade(id){const u=upgradesOpen().find(x=>x.id===id);if(!u||S.yarn<u.cost)return;S.yarn-=u.cost;
-  if(id==='plump')S.plump++;else if(id==='hook'){S.hook++;toast(`Bigger hook! Your next skein has ${size()} yarn balls.`)}else{S.ups[id]=1;toast(`${u.name}: ${u.what.toLowerCase()}`)}
-  save();drawAll()}
+  if(id==='plump')S.plump++;
+  else if(id==='hooks'){S.hooks++;toast(`Extra hooks! Each finished skein now crochets ${perSkein()} of every kind.`)}
+  else if(id==='hook'){S.hook++;toast(`Bigger hook! Your next skein has ${size()} yarn balls.`)}
+  else if(id.startsWith('pat-')){const hp=HELPERS.find(h=>'pat-'+h.id===id);S.pat[hp.id]=1;toast(`${u.name}! From now on, every finished skein crochets ${hp.name.toLowerCase()} too.`)}
+  else{S.ups[id]=1;toast(`${u.name}: ${u.what.toLowerCase()}`)}
+  if(window.Puzz&&Puzz.tick)Puzz.tick();save();drawAll()}
 function feed(){if(S.dread>=10)return;const c=DREAD[S.dread];if(S.yarn<c)return;S.yarn-=c;S.dread++;const m=$('monster');m.classList.remove('munch');void m.offsetWidth;m.classList.add('munch');
   toast(S.dread>=10?'The Dread is complete! Thank you for playing the beta.':`Nom! Level ${S.dread}: ${LEVEL_GIFT(S.dread).toLowerCase()}.`);if(window.Puzz&&Puzz.thud)Puzz.thud();save();drawAll()}
 
@@ -371,7 +387,6 @@ $('nextBtn').onclick=finishSkein;
 addEventListener('keydown',e=>{if(tab!=='spin'||e.target.closest('input,textarea,select,summary,button'))return;const L=S.skein.letters;
   if(e.key==='Enter'){e.preventDefault();stitch();return}if(e.key==='Backspace'){chain.pop();drawRing();if(!chain.length)$('chain').textContent='';return}if(e.key==='Escape'){chain=[];$('chain').textContent='';drawRing();return}
   if(/^[a-z]$/i.test(e.key)){const i=L.findIndex((ch,j)=>ch===e.key.toLowerCase()&&!chain.includes(j));if(i>=0){chain.push(i);drawRing()}}});
-$('helpers').addEventListener('click',e=>{const b=e.target.closest('[data-buy]');if(b)buyHelper(+b.dataset.buy)});
 $('ups').addEventListener('click',e=>{const b=e.target.closest('[data-upg]');if(b)buyUpgrade(b.dataset.upg)});
 $('feedBtn').onclick=feed;
 $('monster').onclick=()=>{const m=$('monster');m.classList.remove('munch');void m.offsetWidth;m.classList.add('munch');toast(['The Dread giggles.','Squish!','The Dread leans into the pat.','A happy rumble.'][Math.floor(Math.random()*4)])};
