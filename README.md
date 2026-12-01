@@ -17,6 +17,12 @@ Free daily puzzles, served as plain static pages on GitHub Pages. No build step 
 
 Every puzzle is generated in the browser from a seed. The daily seed is the date, so everyone gets the same puzzle. Endless mode uses a random seed, which appears in the URL hash so a puzzle can be shared. A built-in solver checks that each puzzle has exactly one solution before showing it.
 
+## Word lists
+
+Typeset and Dungeon Scrawl share `typeset-words.js` (SCOWL); Joannagrams and Clefdle keep their lists inside their pages. None of those are edited by hand. `words-edits.js` is the one place to remove a word from every game or add one, with a reason, and each word game applies it when it loads. Removing a word never changes another day's puzzle.
+
+`lab/words.html` is the word editor: search the lists, see where each word is used, flag words and suggest removals and additions. Suggestions stay in that browser until "Send for approval" opens a GitHub issue listing them; approved ones are copied into `words-edits.js`.
+
 ## Streaks
 
 Streaks live in `streak.js` (the same file in The Puzz and The Muze; keep both copies identical). It keeps one small cookie, `ck1`, on path `/` so both sites share it: the last 42 days of which dailies you finished, plus each site's best streak. It is only read by the pages themselves, though as a cookie the browser also sends it to GitHub Pages with each request (about 120 bytes, unused there).

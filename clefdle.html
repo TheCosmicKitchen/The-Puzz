@@ -130,6 +130,7 @@ details.rules p{margin:8px 0 0;max-width:62ch}
     <p>The clef and the word length change with the day: treble on Monday, Wednesday and Saturday, bass on Tuesday, Thursday and Sunday, and alto on Friday. Words are four letters on Monday and Thursday, five on Tuesday and Friday, six on Wednesday and Saturday, and seven on Sunday. Endless mode lets you pick.</p>
   </details>
 </div>
+<script src="words-edits.js?v=15cab525"></script>
 <script src="puzz-core.js?v=42c25c62"></script>
 <script src="streak.js?v=b0e29316"></script>
 <script src="stats.js?v=cdecbfbc"></script>
@@ -149,6 +150,10 @@ const VALID={
   6:'accede bagged beaded bedded beefed begged cabbed cadged dabbed decade decaff deeded deface efface facade faffed gabbed gadded gaffed gagged',
   7:'acceded baggage cabbage defaced effaced feedbag'};
 for(const k in ANSWERS){ANSWERS[k]=ANSWERS[k].split(' ');VALID[k]=new Set(VALID[k].split(' ').concat(ANSWERS[k]))}
+// words-edits.js: removed words can't be guessed and are skipped as answers (the answer order stays the same,
+// so other days don't move); added A-to-G words can be guessed.
+const WE=window.PuzzWordEdits||{keep:()=>true,added:()=>[]};
+for(const k in VALID){for(const w of [...VALID[k]])if(!WE.keep(w))VALID[k].delete(w);WE.added(w=>/^[a-g]+$/.test(w)&&w.length==k).forEach(w=>VALID[k].add(w))}
 
 // ---- pitch. A note is a diatonic step d, with d=0 the C in the middle of the piano (C4); its letter is d mod 7.
 // On a staff, pos is steps above the middle line: lines at -4,-2,0,2,4, one ledger line each side at ±6.
@@ -163,10 +168,13 @@ const freq=d=>{const o=Math.floor(d/7),k=((d%7)+7)%7;return 261.63*Math.pow(2,o+
 // ---- the day's puzzle: clef and length by weekday, answer from that length's list in a fixed shuffled order
 const WEEK={0:['bass',7],1:['treble',4],2:['bass',5],3:['treble',6],4:['bass',4],5:['alto',5],6:['treble',6]};
 function daily(d){const [clef,len]=WEEK[d.wk],same=[0,1,2,3,4,5,6].filter(w=>WEEK[w][1]===len),week=Math.floor((d.num-1)/7);
-  const order=shuffle(ANSWERS[len],mulberry(hseed('clefdle-'+len))),i=(week*same.length+same.indexOf(d.wk))%order.length;
+  const order=shuffle(ANSWERS[len],mulberry(hseed('clefdle-'+len)));let i=(week*same.length+same.indexOf(d.wk))%order.length;
+  // a removed answer: jump half the list away (so it doesn't repeat a nearby day), then step on until one is kept
+  for(let n=0;n<order.length&&!WE.keep(order[i]);n++)i=(i+(n?1:Math.floor(order.length/2)))%order.length;
   return{clef,len,word:order[i]}}
 function endless(code){const r=mulberry(hseed('clefdle-e-'+code)),len=[4,5,6][Math.floor(r()*3)],clef=['treble','bass','alto'][Math.floor(r()*3)];
-  return{clef,len,word:ANSWERS[len][Math.floor(r()*ANSWERS[len].length)]}}
+  const ok=ANSWERS[len].filter(WE.keep),pool=ok.length?ok:ANSWERS[len];
+  return{clef,len,word:pool[Math.floor(r()*pool.length)]}}
 
 // Wordle scoring: right place first, then the rest by count, so a doubled letter only lights up as often as it appears.
 function score(guess,word){const res=Array(word.length).fill('miss'),left={};
