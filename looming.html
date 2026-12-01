@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>*{box-sizing:border-box}:root{color-scheme:light;padding-block:env(safe-area-inset-top,0px) env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}a.eyebrow{display:block;text-decoration:none}a.eyebrow:hover{color:var(--ink)}</style>
+<title>Looming Dread</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
+<style>
+/* The Puzz shared tokens, with a softer, warmer palette for a cozy game */
+:root{
+  --bg:#F3ECE4; --surface:#FBF7F2; --ink:#3A2E3F; --muted:#7A6B7E; --felt:#E8DCD0; --line:#CDBBAA;
+  --ok:#4E8A5B; --bad:#C2553F;
+  --yarn:#C4577A; --dread:#8D7BC2; --dread2:#B7A8E6; --gold:#D69720;
+  --display:"Fredoka",ui-rounded,"Segoe UI",system-ui,sans-serif;
+  --body:"Atkinson Hyperlegible",system-ui,sans-serif;
+  --mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1E1823; --surface:#2A222F; --ink:#F1E8EE; --muted:#B3A3B5; --felt:#3A3040; --line:#55475C;
+  --ok:#7CC38A; --bad:#FF8A73; --yarn:#E07A9C; --dread:#A895DD; --dread2:#6E5C9E; --gold:#E7AE3A; color-scheme:dark}}
+body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.5}
+.wrap{max-width:560px;margin:0 auto;padding-block:18px 64px;padding-left:max(14px,env(safe-area-inset-left,0px));padding-right:max(14px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:14px}
+header{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow{font:600 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:4px}
+h1{font-family:var(--display);font-weight:600;font-size:34px;line-height:1;margin:0;letter-spacing:-.01em}
+h1 span{color:var(--dread)}
+h2{font:600 13px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);margin:0}
+.proto-tag{font:600 11px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted);border:1.5px solid var(--line);border-radius:999px;padding:2px 8px;vertical-align:middle;margin-left:6px}
+.card{background:var(--surface);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.btn{font:600 14px var(--display);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:7px 14px;border-radius:12px;cursor:pointer}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+:focus-visible{outline:2.5px solid var(--dread);outline-offset:2px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.muted{color:var(--muted);font-size:13px}
+
+/* Layout: yarn total, the Dread, the skein you're spinning, your granny squares, then upgrades. */
+.purse{display:flex;align-items:baseline;gap:10px;justify-content:center;background:var(--surface);border-radius:20px;padding:10px 14px}
+.purse .n{font:600 34px/1 var(--display);font-variant-numeric:tabular-nums;color:var(--yarn)}
+.purse .u{font:600 15px var(--display);color:var(--muted)}
+.purse .rate{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
+
+.dread{display:grid;grid-template-columns:auto 1fr;gap:14px;align-items:center}
+.monster{width:96px;height:96px;cursor:pointer;transition:transform .3s cubic-bezier(.3,1.5,.6,1)}
+.monster svg{width:100%;height:100%;overflow:visible}
+.monster .body{animation:breathe 3.2s ease-in-out infinite;transform-origin:50% 90%;transform-box:fill-box}
+@keyframes breathe{50%{transform:scale(1.04,.97)}}
+.monster.munch{animation:munch .5s ease}
+@keyframes munch{30%{transform:scale(1.12,.9)}60%{transform:scale(.95,1.06)}}
+.dread .say{font-family:var(--display);font-size:16px;margin:0}
+.dread .lvl{font:600 12px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--dread)}
+
+.skein .top{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.bar{height:10px;background:var(--felt);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--yarn),var(--gold));border-radius:999px;transition:width .3s}
+.chain{font:600 26px var(--display);letter-spacing:.16em;text-transform:uppercase;text-align:center;min-height:36px;color:var(--ink)}
+.chain.bad{color:var(--bad)}.chain.good{color:var(--ok)}
+#ring{width:min(300px,82vw);height:auto;display:block;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
+.ball{cursor:pointer}
+.ball image{image-rendering:pixelated}
+.ball .hit{fill:transparent}
+.ball.on .hit{stroke:var(--ink);stroke-width:3.2}
+.ball text{font:600 25px var(--display);fill:#fff;text-anchor:middle;dominant-baseline:central;text-transform:uppercase;pointer-events:none;paint-order:stroke;stroke:rgba(0,0,0,.55);stroke-width:4;stroke-linejoin:round}
+.yarnline{fill:none;stroke:var(--yarn);stroke-width:7;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.found{display:flex;flex-direction:column;gap:4px}
+.found .len{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.found .len b{font:600 12px var(--display);color:var(--muted);min-width:56px}
+.w{font:600 13px var(--display);letter-spacing:.04em;text-transform:uppercase;background:var(--felt);border-radius:8px;padding:1px 8px}
+.w.bonus{background:none;border:1.5px dashed var(--line)}
+.w.blank{color:transparent;background:repeating-linear-gradient(90deg,var(--felt) 0 10px,transparent 10px 13px);user-select:none}
+
+.squares{display:grid;grid-template-columns:repeat(auto-fill,minmax(64px,1fr));gap:8px}
+.sq{display:flex;flex-direction:column;align-items:center;gap:2px;font:600 11px var(--display);color:var(--muted)}
+.sq svg{width:48px;height:48px;animation:bob 2.6s ease-in-out infinite}
+.sq:nth-child(3n) svg{animation-delay:-.9s}.sq:nth-child(3n+1) svg{animation-delay:-1.7s}
+@keyframes bob{50%{transform:translateY(-3px) rotate(-3deg)}}
+.sq.new svg{animation:hop .7s cubic-bezier(.3,1.5,.6,1)}
+@keyframes hop{0%{transform:scale(.2) translateY(20px)}100%{transform:none}}
+.empty{color:var(--muted);font-size:14px;margin:0}
+
+.ups{display:flex;flex-direction:column;gap:8px}
+.up{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;border:1.5px solid var(--felt);border-radius:14px;padding:8px 10px}
+.up b{font:600 15px var(--display)}
+.up p{margin:0;font-size:13px;color:var(--muted)}
+.up.locked{opacity:.55}
+.toast{position:fixed;left:50%;bottom:max(18px,env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--surface);font:600 14px var(--display);padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:9;max-width:92vw;text-align:center}
+details.rules{background:var(--surface);border-radius:16px;padding:12px 16px}
+details.rules summary{font:600 15px var(--display);cursor:pointer}
+details.rules p{margin:8px 0 0;max-width:62ch}
+@media (prefers-reduced-motion:reduce){.monster .body,.sq svg,.sq.new svg,.monster.munch{animation:none}}
+</style>
+<link rel="stylesheet" href="puzz-feel.css?v=afefd904">
+<script src="puzz-feel.js?v=c51d13d4"></script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div><a class="eyebrow" href="./">← The Puzz</a><h1>Looming <span>Dread</span><span class="proto-tag">Prototype</span></h1></div>
+  </header>
+
+  <div class="purse" aria-live="polite"><span class="n" id="yarn">0</span><span class="u">yarn</span><span class="rate" id="rate"></span></div>
+
+  <section class="card dread" aria-label="The Dread">
+    <div class="monster" id="monster" role="button" tabindex="0" aria-label="The Dread. Pat it."></div>
+    <div>
+      <div class="lvl" id="dreadLvl"></div>
+      <p class="say" id="dreadSay"></p>
+      <div class="row" style="margin-top:6px"><button class="btn primary" id="feedBtn"></button></div>
+    </div>
+  </section>
+
+  <section class="card skein" aria-label="Your skein">
+    <div class="top"><h2 id="skeinTitle">Skein</h2><span class="muted" id="skeinCount"></span></div>
+    <div class="bar" aria-hidden="true"><i id="skeinBar"></i></div>
+    <div class="chain" id="chain" aria-live="polite"></div>
+    <svg id="ring" viewBox="-150 -150 300 300" aria-label="Yarn balls"></svg>
+    <div class="row" style="justify-content:center"><button class="btn" id="clearBtn">Clear</button><button class="btn" id="shuffleBtn">Shuffle</button><button class="btn primary" id="stitchBtn">Stitch</button></div>
+    <div class="row" style="justify-content:center"><button class="btn" id="nextBtn">Finish skein</button></div>
+    <div class="found" id="found"></div>
+  </section>
+
+  <section class="card" aria-labelledby="sq-h">
+    <div class="row" style="justify-content:space-between"><h2 id="sq-h">Your granny squares</h2><span class="muted" id="sqRate"></span></div>
+    <div class="squares" id="squares"></div>
+  </section>
+
+  <section class="card" aria-labelledby="up-h">
+    <h2 id="up-h">Upgrades</h2>
+    <div class="ups" id="ups"></div>
+  </section>
+
+  <details class="rules" id="rules"><summary>How to play</summary>
+    <p>Chain the yarn balls into words of three letters or more: drag across them, or tap them one at a time and press Stitch. Every word spins yarn, and longer words spin much more.</p>
+    <p>Find enough of a skein's words and you can finish it. Each finished skein crochets a granny square, who joins your workshop and spins yarn all by themselves, even while you're away (up to eight hours at a time).</p>
+    <p>The Dread is a big soft monster who loves yarn. Feed it to make it happy: each level makes everything spin a little faster and unlocks new upgrades. A Bigger Hook adds another yarn ball to every skein, for longer words.</p>
+    <p>Everything is saved on this device.</p>
+  </details>
+  <p class="muted" style="text-align:center;margin:0">Saved on this device · <button class="btn" id="resetBtn" style="font-size:12px;padding:3px 10px">Start over</button></p>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="words-edits.js?v=15cab525"></script>
+<script src="typeset-words.js?v=4cb3d273"></script>
+<script src="puzz-core.js?v=42c25c62"></script>
+<script>
+// shared helpers ($, esc, store) come from puzz-core.js
+// ---- words: SCOWL via typeset-words.js. Everyday words are the ones a skein asks for; the rest count as bonus.
+function decode(s){const out=[];let prev='';for(const m of s.match(/[A-K][a-z]*/g)){const w=prev.slice(0,m.charCodeAt(0)-65)+m.slice(1);out.push(w);prev=w}return out}
+const WE=window.PuzzWordEdits||{keep:()=>true,added:()=>[]};
+const COMMON=decode(TS_WORDS.common).filter(w=>w.length>=3&&w.length<=9&&WE.keep(w));
+const EXTRA=[...decode(TS_WORDS.extra),...WE.added(w=>/^[a-z]+$/.test(w))].filter(w=>w.length>=3&&w.length<=9&&WE.keep(w));
+const sig=w=>{const c=new Uint8Array(26);for(const ch of w)c[ch.charCodeAt(0)-97]++;return c};
+// letter counts worked out once per word, so trying many root words stays quick
+const SIGS=new Map();const sigOf=w=>{let c=SIGS.get(w);if(!c){c=sig(w);SIGS.set(w,c)}return c};
+const fits=(w,rs)=>{const c=sigOf(w);for(let i=0;i<26;i++)if(c[i]>rs[i])return false;return true};
+// a skein: a root word of the ring's size whose letters make a good number of everyday words
+const SPAN={5:[6,22],6:[10,32],7:[14,45],8:[18,60]};
+function newSkein(size){
+  const roots=COMMON.filter(w=>w.length===size),pool=COMMON.filter(w=>w.length<=size);let best=null;
+  for(let t=0;t<120;t++){const root=roots[Math.floor(Math.random()*roots.length)],rs=sig(root);
+    const answers=pool.filter(w=>fits(w,rs));const [lo,hi]=SPAN[size];
+    if(!best||Math.abs(answers.length-(lo+hi)/2)<Math.abs(best.answers.length-(lo+hi)/2))best={root,rs,answers};
+    if(answers.length>=lo&&answers.length<=hi)break}
+  const {root,rs,answers}=best,bonus=EXTRA.filter(w=>w.length<=size&&fits(w,rs)&&!answers.includes(w));
+  return{letters:shuffleA([...root]),answers,bonus,found:[],bonusFound:[],need:Math.ceil(answers.length/2)}}
+function shuffleA(a){a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+
+// ---- numbers
+const fmtN=n=>n<1000?(n<10&&n%1?n.toFixed(1):Math.floor(n).toLocaleString()):n<1e6?(n/1e3).toFixed(n<1e4?2:1).replace(/\.0+$/,'')+'k':n<1e9?(n/1e6).toFixed(2).replace(/\.?0+$/,'')+'M':(n/1e9).toFixed(2).replace(/\.?0+$/,'')+'B';
+const wordYarn=len=>len*(len-1)/2;             // 3→3, 4→6, 5→10, 6→15, 7→21, 8→28
+
+// ---- the cozy bits
+const NAMES=['Pip','Mabel','Button','Dot','Clover','Toffee','Bramble','Pippin','Moss','Juniper','Biscuit','Fern','Nutmeg','Wren','Plum','Hazel','Pebble','Sprout','Tansy','Bean','Poppy','Marigold','Crumpet','Thimble','Bobbin','Sorrel','Tuppence','Honey','Puddle','Acorn'];
+const YARNS=['#E07A9C','#F2A65A','#E8D25A','#8CC67A','#5DB8A8','#6FA1E0','#9B86D9','#C98BD6','#F08F7A','#7FC3E0'];
+const SAY=['The Dread is curled up, peckish for yarn.','The Dread wiggles happily.','The Dread hums a soft little song.','The Dread is getting wonderfully fluffy.','The Dread purrs like a kettle.','The Dread is enormous and very content.','The Dread is the coziest thing for miles.'];
+
+// ---- upgrades. cost(n) is the price of the (n+1)th level; need is the Dread level that unlocks each level.
+const UPS={
+  plump:{name:'Plumper yarn',desc:n=>`Every word spins ${Math.round(plumpMult(n+1)/plumpMult(n)*100-100)}% more yarn.`,cost:n=>Math.round(25*Math.pow(1.9,n)),need:()=>0,max:99},
+  cozy:{name:'Cozy squares',desc:()=>'Your granny squares spin 50% faster.',cost:n=>Math.round(60*Math.pow(2.1,n)),need:()=>1,max:99},
+  hook:{name:'Bigger hook',desc:n=>`Skeins get ${6+n} yarn balls, for longer words. Starts with your next skein.`,cost:n=>[300,4000,60000][n],need:n=>[2,4,6][n],max:3},
+};
+const plumpMult=n=>Math.pow(1.25,n);
+const dreadCost=lvl=>Math.round(40*Math.pow(2.4,lvl));
+
+// ---- state
+const KEY='looming-v1',AWAY_CAP=8*3600;
+const fresh=()=>({yarn:0,total:0,dread:0,ups:{plump:0,cozy:0,hook:0},squares:[],skein:null,skeinNo:1,last:Date.now()});
+let S=store.get(KEY)||fresh();
+S.ups=Object.assign({plump:0,cozy:0,hook:0},S.ups);
+const size=()=>5+S.ups.hook;
+const dreadMult=()=>1+0.1*S.dread;
+const wordMult=()=>plumpMult(S.ups.plump)*dreadMult();
+const squareRate=()=>0.2*Math.pow(1.5,S.ups.cozy)*dreadMult();   // yarn per second, per square
+const rate=()=>S.squares.length*squareRate();
+function save(){S.last=Date.now();store.set(KEY,S)}
+if(!S.skein)S.skein=newSkein(size());
+
+// yarn spun while away
+(function(){const away=Math.min(AWAY_CAP,Math.max(0,(Date.now()-(S.last||Date.now()))/1000));const got=away*rate();
+  if(got>=1){S.yarn+=got;S.total+=got;setTimeout(()=>toast(`While you were away, your squares spun ${fmtN(got)} yarn.`),400)}})();
+
+// ---- drawing
+function monsterSVG(lvl){const s=1+Math.min(lvl,8)*0.06,fluff=Math.min(lvl,6);
+  let tufts='';for(let i=0;i<fluff+3;i++){const a=Math.PI*(1.1+i*0.8/(fluff+2));tufts+=`<circle cx="${50+Math.cos(a)*30*s}" cy="${58+Math.sin(a)*28*s}" r="${7+lvl*0.4}" fill="var(--dread)"/>`}
+  return `<svg viewBox="0 0 100 100" aria-hidden="true"><g class="body">
+    <ellipse cx="50" cy="94" rx="${30*s}" ry="5" fill="rgba(0,0,0,.12)"/>
+    ${tufts}
+    <path d="M${50-30*s},92 Q${50-34*s},${48-6*s} 50,${46-10*s} Q${50+34*s},${48-6*s} ${50+30*s},92 Z" fill="var(--dread)"/>
+    <path d="M${50-18*s},${44-8*s} l-5,-11 l11,6 Z M${50+18*s},${44-8*s} l5,-11 l-11,6 Z" fill="var(--dread2)"/>
+    <ellipse cx="50" cy="78" rx="${16*s}" ry="${11*s}" fill="var(--dread2)" opacity=".7"/>
+    <g fill="var(--ink)"><ellipse cx="${50-11*s}" cy="62" rx="5" ry="${lvl>2?6:5}"/><ellipse cx="${50+11*s}" cy="62" rx="5" ry="${lvl>2?6:5}"/></g>
+    <g fill="#fff"><circle cx="${50-9.5*s}" cy="60" r="1.8"/><circle cx="${50+12.5*s}" cy="60" r="1.8"/></g>
+    <circle cx="${50-19*s}" cy="70" r="3.5" fill="#F4A7B9" opacity=".8"/><circle cx="${50+19*s}" cy="70" r="3.5" fill="#F4A7B9" opacity=".8"/>
+    <path d="M45,72 Q50,${76+Math.min(lvl,4)} 55,72" stroke="var(--ink)" stroke-width="2" fill="none" stroke-linecap="round"/>
+  </g></svg>`}
+function squareSVG(i){const c=[YARNS[i%YARNS.length],YARNS[(i*3+2)%YARNS.length],YARNS[(i*7+5)%YARNS.length]];
+  return `<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="4" y="6" width="40" height="40" rx="6" fill="${c[0]}"/><rect x="10" y="12" width="28" height="28" rx="4" fill="${c[1]}"/><rect x="17" y="19" width="14" height="14" rx="3" fill="${c[2]}"/>
+    <g fill="#3A2E3F"><circle cx="18" cy="25" r="2.4"/><circle cx="30" cy="25" r="2.4"/></g><path d="M21,30 Q24,33 27,30" stroke="#3A2E3F" stroke-width="1.6" fill="none" stroke-linecap="round"/>
+    <circle cx="14" cy="29" r="2" fill="#F4A7B9" opacity=".8"/><circle cx="34" cy="29" r="2" fill="#F4A7B9" opacity=".8"/></svg>`}
+
+let chain=[],dragging=false;
+const ballPos=i=>{const n=S.skein.letters.length,a=-Math.PI/2+i*2*Math.PI/n,r=n>6?108:100;return{x:Math.cos(a)*r,y:Math.sin(a)*r}};
+function drawRing(){const L=S.skein.letters;let s='';
+  if(chain.length>1)s+=`<polyline class="yarnline" points="${chain.map(i=>{const p=ballPos(i);return p.x.toFixed(1)+','+p.y.toFixed(1)}).join(' ')}"/>`;
+  L.forEach((ch,i)=>{const p=ballPos(i),on=chain.includes(i),sz=L.length>6?58:64;
+    s+=`<g class="ball ${on?'on':''}" data-b="${i}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})" role="button" aria-label="Letter ${ch.toUpperCase()}">
+      <image href="joannagrams-art/yarn-ball-${i%8}.png" x="${-sz/2}" y="${-sz/2}" width="${sz}" height="${sz}"/><circle class="hit" r="${sz/2}"/><text>${ch}</text></g>`});
+  $('ring').innerHTML=s;if(chain.length){$('chain').textContent=chain.map(i=>L[i]).join('');$('chain').className='chain'}}
+function drawFound(){const k=S.skein;const by={};
+  for(const w of k.answers)(by[w.length]=by[w.length]||[]).push(w);
+  let h='';for(const len of Object.keys(by).sort((a,b)=>a-b)){const ws=by[len];
+    h+=`<div class="len"><b>${len} letters</b>${ws.map(w=>k.found.includes(w)?`<span class="w">${esc(w)}</span>`:`<span class="w blank" aria-hidden="true">${'x'.repeat(+len)}</span>`).join('')}</div>`}
+  if(k.bonusFound.length)h+=`<div class="len"><b>Bonus</b>${k.bonusFound.map(w=>`<span class="w bonus">${esc(w)}</span>`).join('')}</div>`;
+  $('found').innerHTML=h;
+  const n=k.found.length;$('skeinTitle').textContent=`Skein ${S.skeinNo}`;
+  $('skeinCount').textContent=n<k.need?`${n} of ${k.need} words to finish · ${k.answers.length} in all`:`Ready to finish! ${n} of ${k.answers.length} found`;
+  $('skeinBar').style.width=Math.min(100,n/k.need*100)+'%';
+  $('nextBtn').textContent=n>=k.need?'Finish skein · crochet a square':'New skein (no square)';
+  $('nextBtn').classList.toggle('primary',n>=k.need)}
+function drawSquares(newIdx){$('squares').innerHTML=S.squares.length?S.squares.map((q,i)=>`<div class="sq ${i===newIdx?'new':''}">${squareSVG(q.c)}<span>${esc(q.name)}</span></div>`).join(''):'<p class="empty">Finish a skein to crochet your first granny square. Each one spins yarn for you.</p>';
+  $('sqRate').textContent=S.squares.length?`${fmtN(squareRate())} yarn/s each`:''}
+function drawDread(){$('monster').innerHTML=monsterSVG(S.dread);$('dreadLvl').textContent=`The Dread · level ${S.dread}`;
+  $('dreadSay').textContent=SAY[Math.min(S.dread,SAY.length-1)];const c=dreadCost(S.dread);
+  $('feedBtn').textContent=`Feed ${fmtN(c)} yarn`;$('feedBtn').disabled=S.yarn<c}
+function drawUps(){let h='';for(const [id,u] of Object.entries(UPS)){const n=S.ups[id];if(n>=u.max){h+=`<div class="up"><div><b>${u.name}</b><p>All done.</p></div><span class="muted">Max</span></div>`;continue}
+    const need=u.need(n),locked=S.dread<need,cost=u.cost(n);
+    h+=`<div class="up ${locked?'locked':''}"><div><b>${u.name}${n?` · ${n+1}`:''}</b><p>${locked?`Feed the Dread to level ${need} to unlock.`:u.desc(n)}</p></div><button class="btn ${!locked&&S.yarn>=cost?'primary':''}" data-up="${id}" ${locked||S.yarn<cost?'disabled':''}>${fmtN(cost)} yarn</button></div>`}
+  $('ups').innerHTML=h}
+function drawPurse(){$('yarn').textContent=fmtN(S.yarn);$('rate').textContent=rate()?`+${fmtN(rate())}/s`:''}
+function drawAll(){drawPurse();drawDread();drawRing();drawFound();drawSquares();drawUps()}
+let tt;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2600)}
+// show the word just tried in green or red for a moment; the chain itself is free again at once
+let flashT;const flashChain=(cls)=>{const c=$('chain'),w=c.textContent;chain=[];drawRing();c.textContent=w;c.className='chain '+cls;
+  clearTimeout(flashT);flashT=setTimeout(()=>{c.className='chain';if(!chain.length)c.textContent=''},650)};
+
+// ---- spinning words
+function earn(y){S.yarn+=y;S.total+=y}
+function stitch(){const k=S.skein,w=chain.map(i=>k.letters[i]).join('');
+  if(w.length<3){if(w.length)flashChain('bad');return}
+  if(k.found.includes(w)||k.bonusFound.includes(w)){toast(`Already spun ${w.toUpperCase()}.`);flashChain('bad');return}
+  if(k.answers.includes(w)){const y=wordYarn(w.length)*wordMult();k.found.push(w);earn(y);toast(`${w.toUpperCase()} · +${fmtN(y)} yarn`);
+    if(window.Puzz&&Puzz.tick)Puzz.tick();if(k.found.length===k.need)setTimeout(()=>toast('Skein ready! Finish it to crochet a granny square.'),900)}
+  else if(k.bonus.includes(w)){const y=wordYarn(w.length)*wordMult()*0.5;k.bonusFound.push(w);earn(y);toast(`Bonus ${w.toUpperCase()} · +${fmtN(y)} yarn`)}
+  else{flashChain('bad');return}
+  flashChain('good');save();drawPurse();drawFound();drawDread();drawUps()}
+function finishSkein(){const k=S.skein;
+  if(k.found.length>=k.need){const i=S.squares.length,q={name:NAMES[i%NAMES.length]+(i>=NAMES.length?' '+(Math.floor(i/NAMES.length)+1):''),c:i};
+    S.squares.push(q);const bonus=wordYarn(size())*wordMult()*2;earn(bonus);toast(`${q.name} hopped into your workshop! +${fmtN(bonus)} yarn`);if(window.Puzz&&Puzz.thud)Puzz.thud();
+    S.skeinNo++;S.skein=newSkein(size());chain=[];save();drawAll();drawSquares(i)}
+  else if(confirm('Start a new skein? This one won’t crochet a granny square.')){S.skein=newSkein(size());chain=[];save();drawAll()}}
+
+// ---- input: drag across balls (release to stitch), or tap them and press Stitch; typing works too
+const ballAt=(x,y)=>{const el=document.elementFromPoint(x,y),g=el&&el.closest&&el.closest('[data-b]');return g?+g.dataset.b:-1};
+// A tap adds one ball (tap the last ball again to stitch); a drag across two or more balls stitches when you let go.
+let startLen=0;
+$('ring').addEventListener('pointerdown',e=>{const b=ballAt(e.clientX,e.clientY);if(b<0)return;e.preventDefault();
+  if(chain.includes(b)){if(b===chain[chain.length-1]&&chain.length>=3){stitch();return}chain=chain.slice(0,chain.indexOf(b)+1)}else chain.push(b);
+  startLen=chain.length;dragging=true;drawRing()});
+$('ring').addEventListener('pointermove',e=>{if(!dragging)return;const b=ballAt(e.clientX,e.clientY);if(b<0||chain.includes(b))return;chain.push(b);drawRing()});
+addEventListener('pointerup',()=>{if(dragging&&chain.length>=3&&chain.length>startLen)stitch();dragging=false});
+$('stitchBtn').onclick=stitch;$('clearBtn').onclick=()=>{chain=[];drawRing()};
+$('shuffleBtn').onclick=()=>{const L=S.skein.letters,order=shuffleA(L.map((_,i)=>i));S.skein.letters=order.map(i=>L[i]);chain=[];save();drawRing()};
+$('nextBtn').onclick=finishSkein;
+addEventListener('keydown',e=>{if(e.target.closest('input,textarea,select,summary,button'))return;const L=S.skein.letters;
+  if(e.key==='Enter'){e.preventDefault();stitch();return}if(e.key==='Backspace'){chain.pop();drawRing();return}if(e.key==='Escape'){chain=[];drawRing();return}
+  if(/^[a-z]$/i.test(e.key)){const i=L.findIndex((ch,j)=>ch===e.key.toLowerCase()&&!chain.includes(j));if(i>=0){chain.push(i);drawRing()}}});
+
+// ---- the Dread and upgrades
+function feed(){const c=dreadCost(S.dread);if(S.yarn<c)return;S.yarn-=c;S.dread++;const m=$('monster');m.classList.remove('munch');void m.offsetWidth;m.classList.add('munch');
+  toast(`Nom! The Dread is level ${S.dread}. Everything spins ${Math.round((dreadMult()-1)*100)}% faster.`);save();drawAll()}
+$('feedBtn').onclick=feed;
+$('monster').onclick=()=>{const m=$('monster');m.classList.remove('munch');void m.offsetWidth;m.classList.add('munch');toast(['The Dread giggles.','Squish!','The Dread leans into the pat.','A happy rumble.'][Math.floor(Math.random()*4)])};
+$('monster').onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();$('monster').click()}};
+$('ups').addEventListener('click',e=>{const b=e.target.closest('[data-up]');if(!b)return;const id=b.dataset.up,u=UPS[id],n=S.ups[id],cost=u.cost(n);
+  if(S.yarn<cost||S.dread<u.need(n)||n>=u.max)return;S.yarn-=cost;S.ups[id]++;
+  toast(id==='hook'?`Bigger hook! Your next skein has ${size()} yarn balls.`:`${u.name} · level ${S.ups[id]}`);save();drawAll()});
+$('resetBtn').onclick=()=>{if(!confirm('Start over from nothing? Your yarn, squares and the Dread’s levels will be gone.'))return;S=fresh();S.skein=newSkein(size());chain=[];save();drawAll()};
+
+// ---- the squares spin
+let lastT=performance.now(),saveAt=0;
+// Each tick pays for the time since the last one, so a tab the phone paused catches up (up to the 8-hour cap).
+setInterval(()=>{const now=performance.now(),dt=Math.min(AWAY_CAP,(now-lastT)/1000);lastT=now;if(!rate())return;const got=rate()*dt;earn(got);drawPurse();
+  if(dt>60)toast(`While you were away, your squares spun ${fmtN(got)} yarn.`);
+  if(now-saveAt>5000||dt>60){saveAt=now;save();drawDread();drawUps()}},250);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
+addEventListener('pagehide',save);
+
+drawAll();if(!store.get('looming-seen')){$('rules').open=true;store.set('looming-seen',1)}
+</script>
+</body>
+</html>
