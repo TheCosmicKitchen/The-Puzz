@@ -17,7 +17,7 @@
   --spd:1;  /* animation speed multiplier: the workshop speeds up as it grows (set from script) */
 }
 body{background-color:var(--bg);background-image:radial-gradient(rgba(140,110,80,.08) 1px,transparent 1.4px);background-size:14px 14px;color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.45}
-.wrap{max-width:520px;margin:0 auto;padding:14px max(12px,env(safe-area-inset-left,0px)) 96px;display:flex;flex-direction:column;gap:12px}
+.wrap{max-width:520px;margin:0 auto;padding:14px max(12px,env(safe-area-inset-left,0px)) 28px;display:flex;flex-direction:column;gap:12px}
 .eyebrow{font:700 11px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
 h1{font:700 24px/1.1 var(--display);margin:2px 0 0}
 h1 span{color:var(--dread)}
@@ -103,6 +103,30 @@ nav.tabs .dot{position:absolute;top:6px;right:10px;width:9px;height:9px;border-r
 .up small{display:block;font:600 11px var(--body);color:var(--muted)}
 .up:disabled{opacity:.45;cursor:default}
 
+/* ---- The Dread: a card on the main screen, between the machine and the ring ---- */
+.dcard{display:grid;grid-template-columns:84px 1fr;gap:10px;align-items:center;background:var(--paper);border-radius:18px;padding:8px 12px 10px 6px;box-shadow:0 2px 0 var(--shadow);border:2px solid var(--dread2)}
+.dcard .monster{width:84px;height:80px}
+.dcard .lv{font:700 12px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--dread)}
+.dcard .say{font:600 14px/1.25 var(--display);margin:1px 0 6px;max-width:none}
+.dcard .dbar{height:12px;background:#EEE7FA;border-radius:999px;overflow:hidden;margin-bottom:6px}
+.dcard .dbar i{display:block;height:100%;background:linear-gradient(90deg,var(--dread2),var(--dread));border-radius:999px;transition:width .4s}
+.dcard .drow{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.dcard .next{font-size:12px;color:var(--muted)}
+.dcard .btn{min-height:40px;padding:6px 14px}
+.dcard.ready{border-color:var(--dread);box-shadow:0 0 0 4px rgba(156,136,207,.25)}
+/* ---- the lucky skein boost: a banner with a draining timer, and the ring card glows gold */
+.luckybar{position:relative;overflow:hidden;border-radius:12px;background:#FFF3C4;border:2px solid var(--gold);padding:6px 10px;font:700 14px var(--display);color:#7A5410;text-align:center}
+.luckybar b{font-variant-numeric:tabular-nums}
+.luckybar i{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);transition:width .25s linear}
+.card.lucky-on{box-shadow:0 0 0 3px var(--gold),0 0 24px rgba(255,214,107,.8)}
+.scene.lucky-on{box-shadow:0 0 0 3px var(--gold)}
+.purse .n.lucky-on{color:var(--gold)}
+/* a "+yarn" pop over the ring when a word lands */
+.pop{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:700 26px var(--display);color:var(--yarn);pointer-events:none;animation:popup 1.1s ease-out forwards;text-shadow:0 2px 0 #fff}
+.pop.gold{color:#C98A12}
+@keyframes popup{0%{opacity:0;transform:translate(-50%,-30%) scale(.7)}15%{opacity:1;transform:translate(-50%,-50%) scale(1.1)}100%{opacity:0;transform:translate(-50%,-140%) scale(1)}}
+.btn.ready{animation:readyp 1.2s ease-in-out infinite}
+@keyframes readyp{50%{transform:scale(1.05)}}
 /* ---- The Dread ---- */
 .dread{display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
 .monster{width:200px;height:180px;cursor:pointer;border:0;background:none;padding:0}
@@ -118,11 +142,11 @@ nav.tabs .dot{position:absolute;top:6px;right:10px;width:9px;height:9px;border-r
 .step.done .n{background:var(--dread);color:#fff}
 .step.next{outline:2px solid var(--dread)}
 .step.locked{opacity:.55}
-.toast{position:fixed;left:50%;bottom:calc(84px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#F4EBD9;font:700 14px var(--display);padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:9;max-width:92vw;text-align:center}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:#F4EBD9;font:700 14px var(--display);padding:8px 16px;border-radius:999px;box-shadow:0 6px 18px rgba(0,0,0,.25);z-index:9;max-width:92vw;text-align:center}
 details.rules{background:var(--paper);border-radius:16px;padding:10px 14px;box-shadow:0 2px 0 var(--shadow)}
 details.rules summary{font:700 15px var(--display);cursor:pointer}
 details.rules p{margin:8px 0 0}
-@media (prefers-reduced-motion:reduce){.spin,.spinr,.hop,.wob,.orbit,.streak,.beltrow,.flow,.lucky,.monster .body,.monster.munch{animation:none}}
+@media (prefers-reduced-motion:reduce){.pop,.btn.ready,.spin,.spinr,.hop,.wob,.orbit,.streak,.beltrow,.flow,.lucky,.monster .body,.monster.munch{animation:none}}
 </style>
 <link rel="stylesheet" href="puzz-feel.css?v=afefd904">
 <script src="puzz-feel.js?v=c51d13d4"></script>
@@ -137,7 +161,14 @@ details.rules p{margin:8px 0 0}
   <!-- Play: the machine above, the yarn ring (with the next upgrades just off it) in the middle, the crew below -->
   <section id="tab-spin" role="tabpanel" aria-labelledby="t-spin" style="display:flex;flex-direction:column;gap:10px">
     <div class="scene" id="scene"></div>
-    <div class="card">
+    <div class="dcard" id="dcard">
+      <button class="monster" id="monster" aria-label="Pat the Dread"></button>
+      <div><div class="lv" id="dreadLvl"></div><p class="say" id="dreadSay"></p>
+        <div class="dbar" aria-hidden="true"><i id="dreadBar"></i></div>
+        <div class="drow"><span class="next" id="dreadNext"></span><button class="btn primary" id="feedBtn"></button></div></div>
+    </div>
+    <div class="card" id="ringCard" style="position:relative">
+      <div class="luckybar" id="luckyBar" hidden aria-live="polite">Lucky skein! Everything makes ×7 yarn · <b id="luckyLeft"></b><i id="luckyFill"></i></div>
       <div class="row" style="justify-content:space-between"><h2 id="skeinTitle">Skein</h2><span class="muted" id="skeinCount"></span></div>
       <div class="bar" aria-hidden="true"><i id="skeinBar"></i></div>
       <div class="chain" id="chain" aria-live="polite"></div>
@@ -150,32 +181,21 @@ details.rules p{margin:8px 0 0}
     <div class="card"><div class="found" id="found"></div></div>
     <details class="card"><summary style="font:700 15px var(--display);cursor:pointer">All upgrades</summary><div class="ups" id="ups" style="margin-top:8px"></div></details>
     <div><h2 style="margin:0 0 6px">Helpers</h2><div class="helpers" id="helpers"></div></div>
+    <details class="card"><summary style="font:700 15px var(--display);cursor:pointer">The Dread’s ten levels</summary><div class="path" id="path" style="margin-top:8px"></div></details>
   </section>
 
 
-  <!-- The Dread -->
-  <section id="tab-dread" role="tabpanel" aria-labelledby="t-dread" hidden class="card dread">
-    <button class="monster" id="monster" aria-label="Pat the Dread"></button>
-    <div class="eyebrow" id="dreadLvl" style="color:var(--dread)"></div>
-    <p class="say" id="dreadSay"></p>
-    <button class="btn primary" id="feedBtn"></button>
-    <div class="path" id="path"></div>
-  </section>
 
   <details class="rules" id="rules"><summary>How to play</summary>
     <p><b>Spin:</b> chain the yarn balls in the middle into words of three letters or more (drag across them, or tap them and press Stitch). Every word spins yarn, plus a second of everything your workshop makes for each letter.</p>
-    <p><b>Workers come from skeins:</b> find half a skein's words to finish it, and it crochets workers: a granny square to start with, and one of every other kind you have the pattern for. Workers spin yarn all by themselves, even while you're away (up to eight hours).</p>
-    <p><b>Upgrades</b> sit in bubbles just outside the yarn ring: green ones you can afford, so tap to buy. They are what yarn is for: new patterns (so skeins crochet bigger helpers), Extra hooks (more workers from every skein), upgrades that double a kind's speed, Plumper yarn and a Bigger hook. Now and then a golden lucky skein drifts by: tap it for seven times the yarn for 77 seconds.</p>
-    <p><b>The Dread:</b> a big soft monster who loves yarn. Feed it to level it up: each level makes everything 10% faster and lets you buy the next pattern. Ten levels in this beta.</p>
+    <p><b>Workers come from skeins:</b> fill the skein bar by spinning words (every letter counts, so long words fill it faster) to finish it, and it crochets workers: a granny square to start with, and one of every other kind you have the pattern for. Workers spin yarn all by themselves, even while you're away (up to eight hours).</p>
+    <p><b>Upgrades</b> sit in bubbles just outside the yarn ring: green ones you can afford, so tap to buy. They are what yarn is for: new patterns (so skeins crochet bigger helpers), Extra hooks (more workers from every skein), upgrades that double a kind's speed, Plumper yarn and a Bigger hook. Now and then a golden lucky skein drifts through the machine: tap it, and everything makes seven times the yarn for 77 seconds (a gold timer shows above the yarn balls).</p>
+    <p><b>The Dread:</b> the big soft monster under the machine, who loves yarn. Feed it to level it up: each level makes everything 10% faster and lets you buy the next pattern. Ten levels in this beta.</p>
     <p>Everything is saved on this device.</p>
   </details>
   <p class="muted" style="text-align:center;margin:0">Beta · saved on this device · <button class="btn" id="resetBtn" style="min-height:0;font-size:12px;padding:3px 10px">Start over</button></p>
 </div>
 
-<nav class="tabs" aria-label="Sections"><div role="tablist">
-  <button role="tab" id="t-spin" aria-controls="tab-spin" aria-selected="true" data-tab="spin">Play</button>
-  <button role="tab" id="t-dread" aria-controls="tab-dread" aria-selected="false" data-tab="dread">The Dread<span class="dot" id="dreadDot" hidden></span></button>
-</div></nav>
 <div class="toast" id="toast" hidden></div>
 
 <script src="words-edits.js?v=15cab525"></script>
@@ -202,7 +222,10 @@ function newSkein(size){
     if(!best||Math.abs(answers.length-(lo+hi)/2)<Math.abs(best.answers.length-(lo+hi)/2))best={root,rs,answers};
     if(answers.length>=lo&&answers.length<=hi)break}
   const {root,rs,answers}=best,bonus=EXTRA.filter(w=>w.length<=size&&fits(w,rs)&&!answers.includes(w));
-  return{letters:shuffleA([...root]),answers,bonus,found:[],bonusFound:[],need:Math.ceil(answers.length/2)}}
+  return{letters:shuffleA([...root]),answers,bonus,found:[],bonusFound:[]}}
+// a skein is finished by letters, not words: 40% of the letters in all its words; bonus words count too
+const skNeed=k=>k.needL||(k.needL=Math.ceil(k.answers.reduce((t,w)=>t+w.length,0)*.4));
+const skGot=k=>[...k.found,...k.bonusFound].reduce((t,w)=>t+w.length,0);
 
 // ===================== the economy: workers come only from finished skeins; yarn buys upgrades =====================
 // Each finished skein crochets workers: one of every kind whose pattern you own, times Extra hooks. Yarn buys the
@@ -255,13 +278,15 @@ function fmtN(n){if(n<1000)return n<10&&n%1?n.toFixed(1):Math.floor(n).toLocaleS
   for(const [v,u] of UNITS)if(n>=v){const x=n/v,t=x<10?x.toFixed(2):x<100?x.toFixed(1):String(Math.floor(x));return (t.includes('.')?t.replace(/\.?0+$/,''):t)+(u==='k'?'k':' '+u)}}
 
 // ===================== drawing =====================
-let tab=store.get('looming-tab')==='dread'?'dread':'spin';
+let tab='spin';   // one screen now (the Dread used to have its own tab)
 function setTab(t){tab=t;store.set('looming-tab',t);for(const b of document.querySelectorAll('[data-tab]')){const on=b.dataset.tab===t;b.setAttribute('aria-selected',on);$('tab-'+b.dataset.tab).hidden=!on}
-  if(t==='spin'){drawScene();Crowd.wake(true)}if(t==='dread')$('dreadDot').hidden=true;drawAll()}
+  if(t==='spin'){drawScene();Crowd.wake(true)}drawAll()}
 document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>setTab(b.dataset.tab));
 
 function drawPurse(){$('yarn').textContent=fmtN(S.yarn);const r=rate();$('rate').textContent=r?`yarn · +${fmtN(r)} a second`:'yarn';
-  const left=Math.ceil((S.buffUntil-Date.now())/1000);$('buff').hidden=left<=0;if(left>0)$('buff').textContent=`×7 · ${left}s`;
+  const ms=S.buffUntil-Date.now(),left=Math.ceil(ms/1000),on=left>0;$('buff').hidden=!on;if(on)$('buff').textContent=`×7 · ${left}s`;
+  $('luckyBar').hidden=!on;if(on){$('luckyLeft').textContent=`${left}s left`;$('luckyFill').style.width=Math.max(0,ms/77000*100)+'%'}
+  $('ringCard').classList.toggle('lucky-on',on);$('scene').classList.toggle('lucky-on',on);$('yarn').classList.toggle('lucky-on',on);
   document.documentElement.style.setProperty('--spd',String(Math.max(.25,1-Math.log10(baseRate()+1)/10)))}
 
 // ---- Spin
@@ -276,9 +301,10 @@ function drawFound(){const k=S.skein,by={};for(const w of k.answers)(by[w.length
   let h='';for(const len of Object.keys(by).sort((a,b)=>a-b))h+=`<div class="len"><b>${len} letters</b>${by[len].map(w=>k.found.includes(w)?`<span class="w">${esc(w)}</span>`:`<span class="w blank" aria-hidden="true">${'x'.repeat(+len)}</span>`).join('')}</div>`;
   if(k.bonusFound.length)h+=`<div class="len"><b>Bonus</b>${k.bonusFound.map(w=>`<span class="w bonus">${esc(w)}</span>`).join('')}</div>`;
   $('found').innerHTML=h;const n=k.found.length;$('skeinTitle').textContent=`Skein ${S.skeinNo}`;
-  $('skeinCount').textContent=n<k.need?`${n} of ${k.need} to finish · ${k.answers.length} in all`:`Ready! ${n} of ${k.answers.length} found`;
-  $('skeinBar').style.width=Math.min(100,n/k.need*100)+'%';
-  $('nextBtn').textContent=n>=k.need?'Finish skein · crochet a granny square':'New skein (no square)';$('nextBtn').className='btn'+(n>=k.need?' primary':'');
+  const got=skGot(k),need=skNeed(k),ready=got>=need;
+  $('skeinCount').textContent=ready?`Ready! ${n} of ${k.answers.length} words found`:`${got} of ${need} letters spun · ${n} of ${k.answers.length} words`;
+  $('skeinBar').style.width=Math.min(100,got/need*100)+'%';
+  $('nextBtn').textContent=ready?'Finish skein · crochet your workers':'New skein (no workers)';$('nextBtn').className='btn'+(ready?' primary ready':'');
   $('wordNote').textContent=rate()?`A 5-letter word spins about ${fmtN(wordYarn(5))} yarn right now.`:''}
 
 // The next upgrades sit in bubbles just off the ring, one in each gap between the balls, so buying is a short hop from
@@ -432,15 +458,17 @@ function monsterSVG(lvl){const s=1+Math.min(lvl,10)*0.05,fluff=Math.min(lvl,8);l
     <circle cx="${100-38*s}" cy="134" r="7" fill="#F4A7B9" opacity=".8"/><circle cx="${100+38*s}" cy="134" r="7" fill="#F4A7B9" opacity=".8"/>
     <path d="M90,136 Q100,${144+Math.min(lvl,5)} 110,136" stroke="#4B3A2E" stroke-width="3" fill="none" stroke-linecap="round"/>${scarf}</g></svg>`}
 const LEVEL_GIFT=i=>i<=9?`Unlocks the ${HELPERS[i].one} pattern${HOOK_AT.includes(i)?' and a bigger hook':''}`:'The Dread is complete (end of the beta)';
-function drawDread(){$('monster').innerHTML=monsterSVG(S.dread);$('dreadLvl').textContent=`The Dread · level ${S.dread} of 10`;
+let monsterLvl=-1;
+function drawDread(){if(monsterLvl!==S.dread){monsterLvl=S.dread;$('monster').innerHTML=monsterSVG(S.dread)}$('dreadLvl').textContent=`The Dread · level ${S.dread} of 10`;
   $('dreadSay').textContent=DREAD_SAY[Math.min(S.dread,10)];
-  if(S.dread<10){const c=DREAD[S.dread];$('feedBtn').hidden=false;$('feedBtn').textContent=`Feed ${fmtN(c)} yarn`;$('feedBtn').disabled=S.yarn<c}else $('feedBtn').hidden=true;
+  if(S.dread<10){const c=DREAD[S.dread],ok=S.yarn>=c;$('feedBtn').hidden=false;$('feedBtn').textContent=ok?`Feed ${fmtN(c)}`:`${fmtN(c)} to feed`;$('feedBtn').disabled=!ok;
+    $('dreadBar').style.width=Math.min(100,S.yarn/c*100)+'%';$('dreadNext').textContent='Next: '+LEVEL_GIFT(S.dread+1).replace(/^Unlocks/,'unlocks');$('dcard').classList.toggle('ready',ok)}
+  else{$('feedBtn').hidden=true;$('dreadBar').style.width='100%';$('dreadNext').textContent='Complete! Thank you for playing the beta.';$('dcard').classList.remove('ready')}
   let p='';for(let i=1;i<=10;i++){const st=i<=S.dread?'done':i===S.dread+1?'next':'locked';
     p+=`<div class="step ${st}"><span class="n">${i}</span><span><b style="font:700 14px var(--display)">${LEVEL_GIFT(i)}</b><br><span class="muted">${st==='done'?'Done':st==='next'?`Feed ${fmtN(DREAD[i-1])} yarn`:''}</span></span></div>`}
   $('path').innerHTML=p}
-function drawDots(){
-  if(tab!=='dread')$('dreadDot').hidden=!(S.dread<10&&S.yarn>=DREAD[S.dread])}
-function drawAll(){drawPurse();drawDots();if(tab==='spin'){drawScene();drawRing();drawFound();drawUps();drawHelpers()}if(tab==='dread')drawDread()}
+function drawDots(){}
+function drawAll(){drawPurse();drawDots();drawScene();drawDread();drawRing();drawFound();drawUps();drawHelpers()}
 let tt;function toast(t){const el=$('toast');el.textContent=t;el.hidden=false;clearTimeout(tt);tt=setTimeout(()=>el.hidden=true,2600)}
 
 // ===================== actions =====================
@@ -450,14 +478,17 @@ let flashT;const flashChain=cls=>{const c=$('chain'),w=c.textContent;chain=[];dr
 function stitch(){const k=S.skein,w=chain.map(i=>k.letters[i]).join('');
   if(w.length<3){if(w.length)flashChain('bad');return}
   if(k.found.includes(w)||k.bonusFound.includes(w)){toast(`Already spun ${w.toUpperCase()}.`);flashChain('bad');return}
-  if(k.answers.includes(w)){const y=wordYarn(w.length);k.found.push(w);earn(y);S.words++;toast(`${w.toUpperCase()} · +${fmtN(y)} yarn`);if(window.Puzz&&Puzz.tick)Puzz.tick();
-    if(k.found.length===k.need)setTimeout(()=>toast('Skein ready! Finish it for a free granny square.'),900)}
-  else if(k.bonus.includes(w)){const y=wordYarn(w.length)*0.5;k.bonusFound.push(w);earn(y);toast(`Bonus ${w.toUpperCase()} · +${fmtN(y)} yarn`)}
+  const wasReady=skGot(k)>=skNeed(k);let y;
+  if(k.answers.includes(w)){y=wordYarn(w.length);k.found.push(w);earn(y);S.words++;if(window.Puzz&&Puzz.tick)Puzz.tick()}
+  else if(k.bonus.includes(w)){y=wordYarn(w.length)*0.5;k.bonusFound.push(w);earn(y)}
   else{flashChain('bad');return}
+  popYarn(y);if(!wasReady&&skGot(k)>=skNeed(k))setTimeout(()=>toast('Skein ready! Finish it to crochet your workers.'),700)
   flashChain('good');save();drawPurse();drawFound();drawDots()}
 // Finishing a skein is the only way to get workers: it crochets perSkein() of every kind whose pattern you own.
+// a "+yarn" number pops up over the ring for every word (gold while the lucky boost is on)
+function popYarn(y){const p=document.createElement('span');p.className='pop'+(buffMult()>1?' gold':'');p.textContent=`+${fmtN(y)}`;$('ringCard').append(p);setTimeout(()=>p.remove(),1150)}
 function finishSkein(){const k=S.skein;
-  if(k.found.length>=k.need){const n=own('sq'),m=perSkein(),made=[];
+  if(skGot(k)>=skNeed(k)){const n=own('sq'),m=perSkein(),made=[];
     HELPERS.forEach((h,i)=>{if(unlocked(i)){S.own[h.id]=own(h.id)+m;made.push(`${m} ${m>1?h.name.toLowerCase():h.one}`)}});
     const name=NAMES[n%NAMES.length]+(n>=NAMES.length?' '+(Math.floor(n/NAMES.length)+1):'');
     const bonus=wordYarn(size())*2+rate()*30;earn(bonus);
@@ -510,7 +541,7 @@ scheduleLucky();
   if(got>=1){earn(got);setTimeout(()=>toast(`While you were away, your helpers spun ${fmtN(got)} yarn.`),400)}})();
 let lastT=performance.now(),saveAt=0,slowAt=0;
 setInterval(()=>{const now=performance.now(),dt=Math.min(AWAY_CAP,(now-lastT)/1000);lastT=now;const r=dt>60?baseRate():rate();if(r){const got=r*dt;earn(got);if(dt>60)toast(`While you were away, your helpers spun ${fmtN(got)} yarn.`)}
-  drawPurse();if(now-slowAt>1000){slowAt=now;drawDots();if(tab==='spin'){drawHelpers();drawUps();drawHalo()}if(tab==='dread')drawDread()}
+  drawPurse();if(now-slowAt>1000){slowAt=now;drawDots();drawHelpers();drawUps();drawHalo();drawDread()}
   if(now-saveAt>5000){saveAt=now;save()}},250);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 addEventListener('pagehide',save);
