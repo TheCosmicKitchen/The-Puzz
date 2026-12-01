@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Word lists · The Puzz Lab</title>
+<meta name="description" content="Look through the words The Puzz games accept, flag the ones that shouldn't be there, and suggest additions.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@400&display=swap">
+<style>
+/* Layout: search and filters, the matching words with where each one is used, then your suggested changes,
+   which stay in this browser until you send them for approval as a GitHub issue. */
+:root{
+  --bg:#E6EBEE; --surface:#F6F8F9; --ink:#1C2530; --muted:#5A6772; --felt:#D3DADF; --line:#A9B5BE; --ok:#2C7A4C; --bad:#C2372A;
+  --f0:#B5432F; --f1:#2C4B88; --f2:#D69720; --f3:#4D8257;
+  --display:"Fredoka",ui-rounded,"Segoe UI",system-ui,sans-serif; --body:"Atkinson Hyperlegible",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,Consolas,monospace;
+  color-scheme:light}
+@media (prefers-color-scheme:dark){:root{--bg:#121820;--surface:#1A222B;--ink:#E4EAEE;--muted:#93A1AC;--felt:#26323C;--line:#3B4954;--ok:#62C38A;--bad:#FF6D5C;--f0:#D2583F;--f1:#4C70C4;--f2:#E7AE3A;--f3:#66A271;color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--body)}
+a{color:var(--f1)}
+.wrap{max-width:760px;margin:0 auto;padding-block:max(20px,env(safe-area-inset-top,0px)) 140px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;gap:16px}
+.back{font:600 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);text-decoration:none}
+.back:hover{color:var(--ink)}
+h1{font:600 40px/1 var(--display);margin:0;letter-spacing:-.01em}
+h2{font:600 14px var(--display);letter-spacing:.12em;text-transform:uppercase;margin:0;color:var(--muted)}
+.tag{color:var(--muted);margin:0;max-width:64ch}
+.card{background:var(--surface);border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.controls{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+input[type=search],input[type=text],select{font:15px var(--body);color:var(--ink);background:var(--bg);border:1.5px solid var(--line);border-radius:10px;padding:8px 10px}
+input[type=search]{flex:1 1 220px;font-size:17px}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2.5px solid var(--f1);outline-offset:2px}
+.btn{font:600 13px var(--display);border:1.5px solid var(--line);background:var(--surface);color:var(--ink);padding:6px 12px;border-radius:10px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
+.btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn.warn{border-color:color-mix(in srgb,var(--bad) 55%,var(--line));color:var(--bad)}
+.btn:disabled{opacity:.45;cursor:default}
+.count{color:var(--muted);font-size:13px}
+.list{display:flex;flex-direction:column}
+.w{display:grid;grid-template-columns:minmax(90px,auto) 1fr auto;gap:10px;align-items:center;padding:8px 2px;border-top:1px solid var(--felt)}
+.w:first-child{border-top:0}
+.w .word{font:600 19px var(--display);letter-spacing:.01em}
+.w.gone .word{text-decoration:line-through;color:var(--muted)}
+.badges{display:flex;flex-wrap:wrap;gap:4px}
+.b{font:600 11px var(--display);letter-spacing:.04em;padding:2px 8px;border-radius:999px;background:var(--felt);color:var(--muted);white-space:nowrap}
+.b.ts{background:color-mix(in srgb,var(--f2) 22%,transparent);color:var(--ink)}
+.b.jg{background:color-mix(in srgb,var(--f0) 20%,transparent);color:var(--ink)}
+.b.cf{background:color-mix(in srgb,var(--f1) 22%,transparent);color:var(--ink)}
+.b.state{background:var(--ink);color:var(--surface)}
+.b.draft{background:none;border:1.5px dashed var(--f1);color:var(--f1)}
+.acts{display:flex;gap:6px}
+.more{align-self:center}
+.empty{color:var(--muted);margin:6px 0}
+/* your changes: pinned to the bottom of the screen while there are any */
+.tray{position:fixed;left:0;right:0;bottom:0;z-index:5;padding:0 max(12px,env(safe-area-inset-left,0px)) max(12px,env(safe-area-inset-bottom,0px))}
+.tray .inner{max-width:760px;margin:0 auto;background:var(--surface);border:2px solid var(--ink);border-radius:16px;box-shadow:0 10px 30px rgba(0,0,0,.25);padding:12px 14px;display:flex;flex-direction:column;gap:8px;max-height:60vh}
+.tray .head{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.tray .head b{font:600 16px var(--display);flex:1}
+.tray .items{overflow:auto;display:flex;flex-direction:column;gap:6px}
+.item{display:grid;grid-template-columns:auto minmax(70px,auto) 1fr auto;gap:8px;align-items:center}
+.item .kind{font:600 11px var(--display);letter-spacing:.06em;text-transform:uppercase;padding:2px 8px;border-radius:999px;color:#fff}
+.kind.remove{background:var(--bad)}.kind.add{background:var(--ok)}.kind.flag{background:var(--f2)}
+.item .word{font:600 16px var(--display)}
+.item input{width:100%;font-size:14px;padding:5px 8px}
+.x{border:0;background:none;color:var(--muted);font-size:18px;cursor:pointer;padding:0 4px}
+.note{font-size:13px;color:var(--muted)}
+details summary{font:600 14px var(--display);cursor:pointer}
+details p{margin:6px 0 0;max-width:64ch}
+code{font-family:var(--mono);font-size:.9em;background:var(--felt);padding:1px 5px;border-radius:5px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="back" href="./">← The Puzz Lab</a>
+  <div>
+    <h1>Word lists</h1>
+    <p class="tag">Every word the word games accept, and where each one is used. Flag a word that shouldn't be there, mark it for removal, or suggest one that's missing. Your suggestions stay in this browser until you send them; nothing changes in the games until they're approved.</p>
+  </div>
+
+  <section class="card" aria-label="Find words">
+    <div class="controls">
+      <input type="search" id="q" placeholder="Search, e.g. huh" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Search words">
+    </div>
+    <div class="controls">
+      <select id="game" aria-label="Game">
+        <option value="all">All games</option>
+        <option value="ts">Typeset &amp; Scrawl</option>
+        <option value="jg">Joannagrams</option>
+        <option value="cf">Clefdle</option>
+      </select>
+      <select id="tier" aria-label="Which words">
+        <option value="all">All words</option>
+        <option value="main">Everyday words only</option>
+        <option value="changed">Changed or suggested</option>
+      </select>
+      <select id="len" aria-label="Length">
+        <option value="0">Any length</option>
+        <option value="2">2 letters</option><option value="3">3 letters</option><option value="4">4 letters</option><option value="5">5 letters</option>
+        <option value="6">6 letters</option><option value="7">7 letters</option><option value="8">8 letters</option><option value="9">9+ letters</option>
+      </select>
+      <select id="match" aria-label="Match">
+        <option value="contains">Contains</option>
+        <option value="starts">Starts with</option>
+        <option value="ends">Ends with</option>
+        <option value="exact">Exactly</option>
+      </select>
+    </div>
+    <div class="count" id="count">Loading the word lists…</div>
+    <div class="list" id="list"></div>
+    <button class="btn more" id="moreBtn" hidden>Show more</button>
+  </section>
+
+  <section class="card" aria-labelledby="add-h">
+    <h2 id="add-h">Suggest a new word</h2>
+    <div class="controls">
+      <input type="text" id="addWord" placeholder="word" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:0 1 180px" aria-label="New word">
+      <input type="text" id="addNote" placeholder="why (optional)" style="flex:1 1 200px" aria-label="Reason">
+      <button class="btn" id="addBtn">Suggest</button>
+    </div>
+    <div class="note" id="addMsg"></div>
+  </section>
+
+  <details class="card">
+    <summary>What the labels mean</summary>
+    <p><b>Typeset &amp; Scrawl</b> share one list. <i>Everyday</i> words are the ones Typeset builds boards from and its record play uses; <i>extra</i> words are accepted when you play them.</p>
+    <p><b>Joannagrams</b>: a <i>pattern word</i> is a day's seven or eight letters; <i>to find</i> words fill the pattern card; <i>bonus</i> words count as bonus stitches.</p>
+    <p><b>Clefdle</b>: an <i>answer</i> can be a day's hidden word; a <i>guess</i> is accepted when you play it.</p>
+    <p><b>Removed</b> and <b>added</b> mean the change is already live, from <code>words-edits.js</code>. A dashed label is one of your suggestions that hasn't been sent yet.</p>
+    <p>Removing a word takes it out of every game at once, without changing any other day's puzzle. A Joannagrams pattern word can be flagged, but it's only swapped by hand.</p>
+  </details>
+</div>
+
+<div class="tray" id="tray" hidden>
+  <div class="inner">
+    <div class="head"><b id="trayTitle">Your suggestions</b>
+      <button class="btn primary" id="sendBtn">Send for approval</button>
+      <button class="btn" id="copyBtn">Copy</button>
+      <button class="btn" id="hideBtn" aria-expanded="true">Hide</button>
+    </div>
+    <div class="items" id="items"></div>
+    <div class="note" id="trayNote">Sending opens a GitHub issue with your list filled in; press “Create” there to send it. Add a reason to any word if you like.</div>
+  </div>
+</div>
+
+<script src="../typeset-words.js"></script>
+<script src="../words-edits.js"></script>
+<script>
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const REPO = 'TheCosmicKitchen/The-Puzz';
+const DRAFT_KEY = 'puzz-word-draft';
+
+// ---- the lists. Each word maps to the places it's used, as tags.
+const TAGS = {
+  'ts-main': {cls:'ts', label:'Typeset & Scrawl · everyday', main:true},
+  'ts-extra': {cls:'ts', label:'Typeset & Scrawl · extra'},
+  'jg-root': {cls:'jg', label:'Joannagrams · pattern word', main:true},
+  'jg-find': {cls:'jg', label:'Joannagrams · to find', main:true},
+  'jg-bonus': {cls:'jg', label:'Joannagrams · bonus'},
+  'cf-answer': {cls:'cf', label:'Clefdle · answer', main:true},
+  'cf-guess': {cls:'cf', label:'Clefdle · guess'},
+};
+const where = new Map();   // word -> Set of tag ids
+const put = (w, t) => { let s = where.get(w); if (!s) where.set(w, s = new Set()); s.add(t); };
+function decode(s){const out=[];let prev='';for(const m of s.match(/[A-K][a-z]*/g)){const w=prev.slice(0,m.charCodeAt(0)-65)+m.slice(1);out.push(w);prev=w}return out}
+
+async function loadLists() {
+  decode(TS_WORDS.common).forEach(w => put(w, 'ts-main'));
+  decode(TS_WORDS.extra).forEach(w => put(w, 'ts-extra'));
+  // Joannagrams and Clefdle keep their lists inside their pages; read them from there so this page never drifts.
+  try {
+    const s = await (await fetch('../joannagrams.html')).text();
+    const W = JSON.parse(s.match(/const WORDS=(\{.*\});?\s*$/m)[1]);
+    const W8 = JSON.parse(s.match(/const WORDS8=(\{.*\});?\s*$/m)[1].replace(/([{,])(\w+):/g, '$1"$2":'));
+    W.roots.forEach(w => put(w, 'jg-root'));
+    [...W.answers, ...W8.answers].forEach(w => put(w, 'jg-find'));
+    [...W.valid, ...W8.valid].forEach(w => put(w, 'jg-bonus'));
+  } catch (e) { console.warn('Joannagrams lists not read', e); }
+  try {
+    const s = await (await fetch('../clefdle.html')).text();
+    const block = name => { const i = s.indexOf('const ' + name + '={'), j = s.indexOf('};', i); return s.slice(i, j); };
+    for (const m of block('ANSWERS').matchAll(/(\d):'([a-g ]+)'/g)) m[2].split(' ').forEach(w => put(w, 'cf-answer'));
+    for (const m of block('VALID').matchAll(/(\d):'([a-g ]+)'/g)) m[2].split(' ').forEach(w => { if (!where.get(w)?.has('cf-answer')) put(w, 'cf-guess'); });
+  } catch (e) { console.warn('Clefdle lists not read', e); }
+  // a word that's everyday doesn't also need "extra"; a find word doesn't also need "bonus"
+  for (const s of where.values()) { if (s.has('ts-main')) s.delete('ts-extra'); if (s.has('jg-find') || s.has('jg-root')) s.delete('jg-bonus'); }
+}
+
+// ---- what's already live in words-edits.js, and this browser's draft
+const WE = window.PuzzWordEdits || { remove: {}, add: {}, removed: () => false };
+const liveRemoved = w => WE.removed(w);
+const liveAdded = w => Object.prototype.hasOwnProperty.call(WE.add, w) && !liveRemoved(w);
+let draft = [];   // [{kind:'flag'|'remove'|'add', word, note}]
+try { draft = JSON.parse(localStorage.getItem(DRAFT_KEY)) || []; } catch {}
+// suggestions that have since been approved and applied in words-edits.js drop off the list by themselves
+draft = draft.filter(d => !(d.kind === 'remove' && liveRemoved(d.word)) && !(d.kind === 'add' && liveAdded(d.word)));
+const saveDraft = () => { try { localStorage.setItem(DRAFT_KEY, JSON.stringify(draft)); } catch {} };
+const draftFor = w => draft.find(d => d.word === w);
+function setDraft(word, kind) {
+  const i = draft.findIndex(d => d.word === word);
+  if (i >= 0 && draft[i].kind === kind) draft.splice(i, 1);                 // pressing it again undoes it
+  else if (i >= 0) draft[i].kind = kind;
+  else draft.push({ kind, word, note: '' });
+  saveDraft(); drawTray(); drawList();
+}
+
+// ---- searching
+const norm = s => s.trim().toLowerCase().replace(/[^a-z]/g, '');
+let shown = 150, all = [];
+function matches() {
+  const q = norm($('q').value), game = $('game').value, tier = $('tier').value, len = +$('len').value, mode = $('match').value;
+  const out = [];
+  const words = new Set([...where.keys(), ...Object.keys(WE.add), ...draft.map(d => d.word)]);
+  for (const w of words) {
+    if (len && (len === 9 ? w.length < 9 : w.length !== len)) continue;
+    if (q) {
+      if (mode === 'contains' && !w.includes(q)) continue;
+      if (mode === 'starts' && !w.startsWith(q)) continue;
+      if (mode === 'ends' && !w.endsWith(q)) continue;
+      if (mode === 'exact' && w !== q) continue;
+    }
+    const tags = where.get(w) || new Set();
+    if (game !== 'all' && ![...tags].some(t => t.startsWith(game + '-'))) continue;
+    if (tier === 'main' && ![...tags].some(t => TAGS[t].main && (game === 'all' || t.startsWith(game + '-')))) continue;
+    if (tier === 'changed' && !(liveRemoved(w) || liveAdded(w) || draftFor(w))) continue;
+    out.push(w);
+  }
+  // exact match first, then shorter words, then alphabetical
+  return out.sort((a, b) => (b === q) - (a === q) || a.length - b.length || a.localeCompare(b));
+}
+function row(w) {
+  const tags = [...(where.get(w) || [])], d = draftFor(w), gone = liveRemoved(w);
+  let badges = tags.map(t => `<span class="b ${TAGS[t].cls}">${esc(TAGS[t].label)}</span>`).join('');
+  if (gone) badges += `<span class="b state" title="${esc(WE.remove[w] || '')}">Removed</span>`;
+  if (liveAdded(w)) badges += `<span class="b state" title="${esc(WE.add[w] || '')}">Added</span>`;
+  if (!tags.length && !liveAdded(w)) badges += '<span class="b">Not in any list</span>';
+  if (d) badges += `<span class="b draft">Your suggestion: ${d.kind === 'flag' ? 'flag' : d.kind === 'remove' ? 'remove' : 'add'}</span>`;
+  const inList = tags.length || liveAdded(w);
+  const acts = inList && !gone
+    ? `<button class="btn" data-a="flag" aria-pressed="${d?.kind === 'flag'}">${d?.kind === 'flag' ? 'Unflag' : 'Flag'}</button><button class="btn warn" data-a="remove" aria-pressed="${d?.kind === 'remove'}">${d?.kind === 'remove' ? 'Keep' : 'Remove'}</button>`
+    : gone ? `<button class="btn" data-a="add" aria-pressed="${d?.kind === 'add'}">${d?.kind === 'add' ? 'Leave removed' : 'Put back'}</button>`
+    : `<button class="btn" data-a="add" aria-pressed="${d?.kind === 'add'}">${d?.kind === 'add' ? 'Don’t add' : 'Add'}</button>`;
+  return `<div class="w ${gone ? 'gone' : ''}" data-w="${esc(w)}"><span class="word">${esc(w)}</span><span class="badges">${badges}</span><span class="acts">${acts}</span></div>`;
+}
+function drawList() {
+  const q = norm($('q').value);
+  $('list').innerHTML = all.slice(0, shown).map(row).join('') || `<p class="empty">${q ? `No word ${$('match').value === 'exact' ? 'is' : 'matches'} “${esc(q)}”. You can suggest it below.` : 'Nothing here yet.'}</p>`;
+  $('count').textContent = `${all.length.toLocaleString()} word${all.length === 1 ? '' : 's'}${all.length > shown ? `, showing the first ${shown.toLocaleString()}` : ''}`;
+  $('moreBtn').hidden = all.length <= shown;
+}
+let t; const search = () => { clearTimeout(t); t = setTimeout(() => { shown = 150; all = matches(); drawList(); }, 120); };
+['q', 'game', 'tier', 'len', 'match'].forEach(id => $(id).addEventListener(id === 'q' ? 'input' : 'change', search));
+$('moreBtn').onclick = () => { shown += 300; drawList(); };
+$('list').addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (!b) return; setDraft(b.closest('[data-w]').dataset.w, b.dataset.a); });
+
+// ---- suggesting a new word
+$('addBtn').onclick = () => {
+  const w = norm($('addWord').value), note = $('addNote').value.trim();
+  if (!w) { $('addMsg').textContent = 'Type a word first (letters only).'; return; }
+  if ((where.has(w) || liveAdded(w)) && !liveRemoved(w)) { $('addMsg').textContent = `“${w}” is already in the lists.`; $('q').value = w; $('match').value = 'exact'; search(); return; }
+  const d = draftFor(w); if (d) { d.kind = 'add'; if (note) d.note = note; } else draft.push({ kind: 'add', word: w, note });
+  saveDraft(); drawTray(); search(); $('addWord').value = ''; $('addNote').value = ''; $('addMsg').textContent = `Added “${w}” to your suggestions.`;
+};
+$('addWord').addEventListener('keydown', e => { if (e.key === 'Enter') $('addBtn').click(); });
+
+// ---- your suggestions, and sending them
+const KIND = { remove: 'Remove', add: 'Add', flag: 'Flag' };
+function drawTray() {
+  $('tray').hidden = !draft.length;
+  if (!draft.length) return;
+  const n = k => draft.filter(d => d.kind === k).length;
+  $('trayTitle').textContent = `Your suggestions · ${[['remove', 'to remove'], ['add', 'to add'], ['flag', 'flagged']].filter(([k]) => n(k)).map(([k, s]) => `${n(k)} ${s}`).join(', ')}`;
+  $('items').innerHTML = draft.map((d, i) => `<div class="item" data-i="${i}"><span class="kind ${d.kind}">${KIND[d.kind]}</span><span class="word">${esc(d.word)}</span><input type="text" value="${esc(d.note)}" placeholder="why (optional)" aria-label="Reason for ${esc(d.word)}"><button class="x" aria-label="Drop ${esc(d.word)}">×</button></div>`).join('');
+}
+$('items').addEventListener('input', e => { const it = e.target.closest('[data-i]'); if (!it) return; draft[+it.dataset.i].note = e.target.value; saveDraft(); });
+$('items').addEventListener('click', e => { if (!e.target.classList.contains('x')) return; draft.splice(+e.target.closest('[data-i]').dataset.i, 1); saveDraft(); drawTray(); drawList(); });
+$('hideBtn').onclick = () => { const it = $('items'), hide = !it.hidden; it.hidden = hide; $('trayNote').hidden = hide; $('hideBtn').textContent = hide ? 'Show' : 'Hide'; $('hideBtn').setAttribute('aria-expanded', !hide); };
+
+function where4(w) { const t = [...(where.get(w) || [])].map(x => TAGS[x].label); return t.length ? t.join('; ') : 'not in any list'; }
+function issueBody() {
+  const part = (kind, title) => { const xs = draft.filter(d => d.kind === kind); if (!xs.length) return '';
+    return `**${title}** (${xs.length})\n` + xs.map(d => `- \`${d.word}\`${d.note ? ` — ${d.note}` : ''}${kind === 'add' ? '' : ` _(${where4(d.word)})_`}`).join('\n') + '\n\n'; };
+  return `Suggested in the word editor (lab/words.html).\n\n` + part('remove', 'Remove') + part('add', 'Add') + part('flag', 'Flagged to talk about') +
+    `To apply: copy the approved removals and additions into \`words-edits.js\` (lower case, with the reason), commit, and close this issue.`;
+}
+const issueTitle = () => { const n = k => draft.filter(d => d.kind === k).length;
+  return 'Word list: ' + [['remove', 'remove'], ['add', 'add'], ['flag', 'flagged']].filter(([k]) => n(k)).map(([k, s]) => `${n(k)} ${s}`).join(', '); };
+$('sendBtn').onclick = async () => {
+  const body = issueBody(), url = `https://github.com/${REPO}/issues/new?title=${encodeURIComponent(issueTitle())}&body=${encodeURIComponent(body)}`;
+  if (url.length > 7500) {   // too long for a link: copy it, and open an empty issue to paste into
+    try { await navigator.clipboard.writeText(body); } catch {}
+    $('trayNote').textContent = 'That list is too long for a link, so it’s been copied. Paste it into the issue that just opened.';
+    window.open(`https://github.com/${REPO}/issues/new?title=${encodeURIComponent(issueTitle())}`, '_blank', 'noopener');
+  } else window.open(url, '_blank', 'noopener');
+  $('trayNote').innerHTML = 'Once the issue is created, you can clear your list here: <button class="btn" id="clearBtn">Clear my suggestions</button>';
+  $('clearBtn').onclick = () => { if (!confirm('Clear your suggestions? Only do this after the issue is created.')) return; draft = []; saveDraft(); drawTray(); search(); };
+};
+$('copyBtn').onclick = async () => { try { await navigator.clipboard.writeText(issueTitle() + '\n\n' + issueBody()); $('copyBtn').textContent = 'Copied'; } catch { prompt('Copy your suggestions:', issueBody()); } setTimeout(() => $('copyBtn').textContent = 'Copy', 1500); };
+
+(async () => {
+  await loadLists();
+  const h = decodeURIComponent((location.hash || '').slice(1));
+  if (h) { $('q').value = h; $('match').value = 'exact'; }
+  drawTray(); all = matches(); drawList();
+})();
+</script>
+</body>
+</html>
