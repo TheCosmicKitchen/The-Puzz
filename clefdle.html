@@ -133,7 +133,7 @@ details.rules p{margin:8px 0 0;max-width:62ch}
 <script src="words-edits.js?v=15cab525"></script>
 <script src="puzz-core.js?v=42c25c62"></script>
 <script src="streak.js?v=b0e29316"></script>
-<script src="stats.js?v=cdecbfbc"></script>
+<script src="stats.js?v=ad9d924d"></script>
 <script>
 // shared helpers (hseed, mulberry, store, dayInfo, esc, fmt, Timer, wireCopy, setTabs, $) come from puzz-core.js
 const shuffle=(a,r)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
@@ -305,6 +305,7 @@ function showWin(){if(mode==='daily'&&window.Kitchen)Kitchen.mark('cf');const w=
     '<p class="sub" style="margin:0;text-align:center">The word was <b style="letter-spacing:.08em">'+esc(Pz.word.toUpperCase())+'</b>.</p>'+
     '<pre id="shareTxt">'+esc(shareText())+'</pre><div class="row"><button class="btn primary" id="copyBtn">Copy result</button>'+(mode==='endless'?'<button class="btn" id="againBtn">New word</button>':'<span class="sub">A new word at midnight.</span>')+'</div>';
   wireCopy($('copyBtn'),shareText,'shareTxt');if($('againBtn'))$('againBtn').onclick=()=>load('endless');
+  if(window.PuzzStats)PuzzStats.finish('cf',shareText(),{mode,won:st.won?1:0,guesses:n,seconds:st.elapsed});
   if(mode==='daily'&&window.PuzzStats)PuzzStats.solve('cf',{seconds:st.elapsed,meta:{guesses:n,won:st.won?1:0,len:Pz.len,clef:Pz.clef}},w)}
 
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>load(b.dataset.mode));$('newBtn').onclick=()=>load('endless');

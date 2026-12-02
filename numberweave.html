@@ -110,7 +110,7 @@ details.rules p{margin:8px 0 0;max-width:62ch}
 </div>
 <script src="puzz-core.js?v=42c25c62"></script>
 <script src="streak.js?v=b0e29316"></script>
-<script src="stats.js?v=cdecbfbc"></script>
+<script src="stats.js?v=ad9d924d"></script>
 <script>
 // shared helpers (hseed, mulberry, store, dayInfo, esc, fmt, Timer, wireCopy, setTabs, $) come from puzz-core.js
 
@@ -272,6 +272,7 @@ function shareText(){return`The Puzz · Numberweave ${Pz.label}\n${DIFFS[diff].n
 function showWin(){const w=$('win');w.hidden=false;const nxt=ORDER[ORDER.indexOf(diff)+1];
   w.innerHTML=`<h2>Woven!</h2><pre id="shareTxt">${esc(shareText())}</pre><div class="row"><button class="btn primary" id="copyBtn">Copy result</button>${nxt?`<button class="btn" id="upBtn">Try ${DIFFS[nxt].name}</button>`:''}${mode==='endless'?'<button class="btn" id="nextBtn">New puzzle</button>':''}</div>`;
   wireCopy($('copyBtn'),shareText,'shareTxt');if($('upBtn'))$('upBtn').onclick=()=>load(mode,nxt);if($('nextBtn'))$('nextBtn').onclick=()=>load('endless');
+  if(window.PuzzStats)PuzzStats.finish('nw',shareText(),{mode,seconds:st.elapsed,level:ORDER.indexOf(diff),hints:st.hints||0});
   if(mode==="daily"&&window.PuzzStats)PuzzStats.solve('nw',{seconds:st.elapsed,meta:{level:ORDER.indexOf(diff),hints:st.hints||0}},w)}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>load(b.dataset.mode));$('newBtn').onclick=()=>load('endless');
 (function(){const m=(location.hash||'').slice(1).match(/^(easy|medium|hard|expert)-([a-z0-9]{5})$/);

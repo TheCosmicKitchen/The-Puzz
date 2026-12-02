@@ -103,7 +103,7 @@ details.rules p{margin:8px 0 0;max-width:62ch}
 </div>
 <script src="puzz-core.js?v=42c25c62"></script>
 <script src="streak.js?v=b0e29316"></script>
-<script src="stats.js?v=cdecbfbc"></script>
+<script src="stats.js?v=ad9d924d"></script>
 <script>
 // shared helpers (hseed, mulberry, store, dayInfo, esc, fmt, Timer, wireCopy, setTabs, $) come from puzz-core.js
 // shuffle stays here: its argument order is (array, rng), which differs from some other games
@@ -157,6 +157,7 @@ function shareText(){const n=st.steps.length,diff=n-Pz.par;
 function showWin(){if(mode==="daily"&&window.Kitchen)Kitchen.mark("ta");const w=$('win');w.hidden=false;w.style.borderColor=st.gave?'var(--line)':'var(--ok)';
   w.innerHTML=`<h2>${st.gave?'Here’s one way':st.steps.length<=Pz.par?'Bang on, at par!':'Bang on!'}</h2>${st.gave||st.steps.length>Pz.par?`<div class="work">${Pz.way.map(x=>`<div>${x}</div>`).join('')}</div>`:''}<pre id="shareTxt">${esc(shareText())}</pre><div class="row"><button class="btn primary" id="copyBtn">Copy result</button>${mode==='endless'?'<button class="btn" id="nextBtn">New numbers</button>':'<span class="sub">New numbers at midnight.</span>'}</div>`;
   wireCopy($('copyBtn'),shareText,'shareTxt');if($('nextBtn'))$('nextBtn').onclick=()=>load('endless');
+  if(window.PuzzStats)PuzzStats.finish('ta',shareText(),{mode,seconds:st.elapsed,steps:st.steps.length,par:Pz.par,shown:st.gave?1:0});
   if(mode==="daily"&&window.PuzzStats)PuzzStats.solve('ta',{seconds:st.elapsed,meta:{steps:st.steps.length,par:Pz.par,shown:st.gave?1:0}},w)}
 document.querySelectorAll('[data-mode]').forEach(b=>b.onclick=()=>load(b.dataset.mode));$('newBtn').onclick=()=>load('endless');
 (function(){const h=(location.hash||'').slice(1);if(/^[a-z0-9]{5}$/.test(h))load('endless',h);else{load('daily');if(!store.get('tally-seen')){$('rules').open=true;store.set('tally-seen',1)}}})();

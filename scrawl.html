@@ -257,7 +257,7 @@ details p{margin:8px 0;font-size:14px}
 <script src="words-edits.js?v=15cab525"></script>
 <script src="typeset-words.js?v=4cb3d273"></script>
 <script src="streak.js?v=b0e29316"></script>
-<script src="stats.js?v=cdecbfbc"></script>
+<script src="stats.js?v=ad9d924d"></script>
 <script>
 const shuffle=(r,a)=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(r()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
 function decode(s){const out=[];let prev='';for(const m of s.match(/[A-K][a-z]*/g)){const w=prev.slice(0,m.charCodeAt(0)-65)+m.slice(1);out.push(w);prev=w}return out}
@@ -870,6 +870,7 @@ function showResult(){const R=$('result');R.hidden=false;
   if($('descendBtn'))$('descendBtn').onclick=keepDescending;
   if($('backBtn'))$('backBtn').onclick=()=>load('daily');
   if($('randomBtn'))$('randomBtn').onclick=()=>{R.hidden=true;load('endless',Math.random().toString(36).slice(2,7));window.scrollTo({top:0,behavior:'smooth'})};
+  if(window.PuzzStats)PuzzStats.finish('ds',shareText(),{mode,won:S.over==='won'?1:0,turns:S.turns,hp:S.hp,depth:S.fi+1});
   if(mode==='daily'&&S.over==='won'&&window.PuzzStats)PuzzStats.solve('ds',{meta:{turns:S.turns,hp:S.hp,depth:S.fi+1}},R);
   R.scrollIntoView({behavior:'smooth',block:'nearest'})}
 
