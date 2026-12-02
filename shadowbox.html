@@ -9,7 +9,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600&family=Atkinson+Hyperlegible:wght@400;700&family=JetBrains+Mono:wght@500&display=swap">
 <style>
-/* Layout: one centred column — The Puzz eyebrow, board with clue margins, piece basket, rules. */
+/* Layout: one centred column — The Puzz eyebrow, clue strip, board with tally gutter, tools, rules. */
 :root{
   --bg:#E6EBEE; --surface:#F6F8F9; --ink:#1C2530; --muted:#5A6772; --felt:#D3DADF; --line:#A9B5BE;
   --ok:#2C7A4C; --bad:#C2372A; --glyph:#FFFFFF;
@@ -43,7 +43,7 @@ h1 span{color:var(--f1)}
 .btn:hover{border-color:var(--ink)}
 .btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 :focus-visible{outline:2.5px solid var(--f1);outline-offset:2px}
-.board{position:relative;background:var(--surface);border-radius:18px;padding:12px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.board{position:relative;background:var(--surface);border-radius:18px;padding:12px;touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .board svg{display:block;width:100%;height:auto;max-height:64vh;user-select:none;-webkit-user-select:none}
 .cell{cursor:pointer}
 .cell .base{fill:var(--bg);stroke:var(--line);stroke-width:1}
@@ -75,17 +75,25 @@ h1 span{color:var(--f1)}
 .patches{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start}
 .patch{display:inline-flex;padding:4px;border-radius:8px;border:1.5px solid transparent;position:relative}
 .patch.ok{opacity:.35;border-color:var(--ok)}
-#fragBox{display:flex;flex-direction:column;gap:8px;border-top:1px solid var(--felt);padding-top:10px}
+/* patches and fragments side by side, so the clues take one short strip above the board */
+.patchbox{flex-direction:row;align-items:flex-start;gap:12px;padding:8px 12px}
+#patchBox,#fragBox{display:flex;flex-direction:column;gap:6px;min-width:0}
+#patchBox{flex:1 1 50%}
+#fragBox{flex:1 1 50%;border-left:1px solid var(--felt);padding-left:12px}
+.patchbox .patches{gap:6px 8px}
+.patchbox .ph{font-size:11px}
+@media (max-width:520px){
+  .wrap{gap:10px;padding-top:12px}
+  h1{font-size:26px}.eyebrow{margin-bottom:2px}.sub{margin-top:2px}
+  #dailyInfo{display:none}
+  header{flex-wrap:nowrap;align-items:center}header>div:first-child{min-width:0}
+  .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .board{padding:8px}
+}
 .frag{display:inline-flex;padding:5px;border-radius:9px;border:1.5px solid var(--felt);background:var(--bg)}
 .frag.ok{opacity:.35;border-color:var(--ok)}.frag.bad{border-color:var(--bad);border-width:2.5px}
 .fe{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:2 3}
 .fn{fill:none;stroke:var(--ink);stroke-width:1.4}
-.basket{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;background:var(--surface);border-radius:18px;padding:10px}
-.pc{position:relative;display:flex;align-items:center;justify-content:center;aspect-ratio:1;max-width:100%;border:2px solid transparent;border-radius:12px;background:var(--bg);cursor:pointer;padding:0}
-.pc svg{width:70%;height:70%}
-.pc[aria-pressed="true"]{border-color:var(--ink)}
-.pc:disabled{opacity:.22;cursor:default}
-.pc .n{position:absolute;right:4px;bottom:2px;font:600 13px var(--display);color:var(--ink);font-variant-numeric:tabular-nums}
 .win{background:var(--surface);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--ok)}
 .win h2{font:600 22px var(--display);margin:0}
 .win pre{font-family:var(--body);margin:0;white-space:pre-wrap;background:var(--bg);padding:10px 12px;border-radius:10px;font-size:15px;line-height:1.35;user-select:all}
@@ -105,8 +113,6 @@ details li svg{flex:none;width:44px;height:44px}
 .tools .btn{padding:7px 11px}
 /* notes inside an empty square: colourless shapes on top, shapeless colours below */
 .nt{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-.cell.open .base{stroke:var(--ink);stroke-width:2.4;stroke-dasharray:5 4}
-.stamp .cell.open .base{stroke-dasharray:none}
 /* Pen / Stamp: one switch, a thumb that glides between them */
 .sw{position:relative;display:grid;grid-template-columns:1fr 1fr;width:156px;padding:3px;border:0;border-radius:999px;background:var(--felt);cursor:pointer;
   font:600 13px var(--display);color:var(--muted)}
@@ -119,8 +125,8 @@ details li svg{flex:none;width:44px;height:44px}
 .sw[aria-checked="true"] .s-stamp{color:var(--surface)}
 @media (prefers-reduced-motion:reduce){.sw::before,.sw span{transition:none}}
 /* the wheel */
-.scrim{position:absolute;inset:0;border-radius:18px;background:color-mix(in srgb,var(--bg) 72%,transparent);opacity:0;pointer-events:none;z-index:2}
-.scrim.on{opacity:1;pointer-events:auto}
+.scrim{position:absolute;inset:0;border-radius:18px;background:none;pointer-events:none;z-index:2}   /* invisible: only catches a tap outside the wheel */
+.scrim.on{pointer-events:auto}
 .radial{position:absolute;width:0;height:0;pointer-events:none;z-index:3;display:none}
 .radial.on{display:block}
 .radial .opt{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:var(--ink);
@@ -134,13 +140,24 @@ details li svg{flex:none;width:44px;height:44px}
 .radial .opt.picked .swatch{box-shadow:0 0 0 3px var(--surface)}
 .radial .opt.hot{transform:translate(var(--x),var(--y)) scale(1.18);border-color:var(--ink)}
 .radial .opt.mid{width:36px;height:36px;margin:-18px 0 0 -18px;border-style:dashed}
-.radial .opt.mid svg{width:16px;height:16px}
+.board:not(.stamp) .radial .opt.mid svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
+.radial .opt.mid.dirty{background:var(--ok);border-color:var(--ok);border-style:solid}.radial .opt.mid.dirty svg{stroke:var(--surface)}
+.board .radial .opt.act{border-color:var(--line);border-width:2px}
+.radial .opt.act{width:38px;height:38px;margin:-19px 0 0 -19px}
+.radial .opt.act svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.radial .opt.act.broom{width:32px;height:32px;margin:-16px 0 0 -16px}.radial .opt.act.broom svg{width:16px;height:16px}
 .radial .opt .nd{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--muted)}
 .radial .lab{position:absolute;white-space:nowrap;font:600 11px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);transform:translate(-50%,-50%)}
 .stamp .radial .opt{border-width:2.5px;border-color:var(--ink)}
 .stamp .radial .opt .ink{stroke-width:3}
 .stamp .radial .opt.mid{width:52px;height:52px;margin:-26px 0 0 -26px;border-style:solid;background:var(--bg)}
 .stamp .radial .opt.mid svg{width:40px;height:40px}
+/* yarn: the strand your finger draws, and a dotted line to where it's heading */
+.yarn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible}
+.yarn .strand{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
+.yarn .twist{fill:none;stroke:var(--surface);stroke-width:1.6;stroke-dasharray:1.5 5;stroke-linecap:round;opacity:.7}
+.yarn .aim{stroke-width:2.5;stroke-dasharray:2 6;stroke-linecap:round}
+.yarn .knot{stroke:var(--surface);stroke-width:2}
 </style>
 
 <link rel="stylesheet" href="puzz-feel.css?v=afefd904">
@@ -173,26 +190,25 @@ details li svg{flex:none;width:44px;height:44px}
       <span class="timer" id="timer">0:00</span>
     </div>
   </div>
-  <div class="board" id="board"><svg id="svg" aria-label="Puzzle board"></svg><div class="scrim" id="scrim"></div><div class="radial" id="radial"></div></div>
-  <section class="patchbox"><div class="ph" id="patchHead">Patches</div><div class="patches" id="patches"></div>
+  <section class="patchbox"><div id="patchBox"><div class="ph" id="patchHead">Patches</div><div class="patches" id="patches"></div></div>
     <div id="fragBox"><div class="ph" id="fragHead">Fragments</div><div class="patches" id="frags"></div></div></section>
-  <div class="hint" id="hint"></div>
+  <div class="board" id="board"><svg id="svg" aria-label="Puzzle board"></svg><div class="scrim" id="scrim"></div><div class="radial" id="radial"></div></div>
   <div class="tools" role="group" aria-label="Tools">
-    <button class="sw" id="toolSw" role="switch" aria-checked="false" aria-label="Stamp: holding a square places pieces (off: pen, writes notes)" title="Hold a square: the pen writes notes, the stamp places pieces"><span class="s-pen"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Pen</span><span class="s-stamp"><svg viewBox="0 0 24 24"><path d="M9 4h6v4c0 2-2 3-2 5h5a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2h5c0-2-2-3-2-5z"/><path d="M5 20h14"/></svg>Stamp</span></button>
+    <button class="sw" id="toolSw" role="switch" aria-checked="false" aria-label="Stamp: the wheel places pieces (off: pen, writes notes)" title="Tap a square: the pen writes notes, the stamp places pieces"><span class="s-pen"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Pen</span><span class="s-stamp"><svg viewBox="0 0 24 24"><path d="M9 4h6v4c0 2-2 3-2 5h5a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2h5c0-2-2-3-2-5z"/><path d="M5 20h14"/></svg>Stamp</span></button>
     <button class="btn" id="eraseBtn" aria-pressed="false" title="Erase: tap squares to empty them"><svg viewBox="0 0 24 24"><path d="M8 20h12M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/><path d="M9 11l4.5 4.5"/></svg>Erase</button>
     <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
   </div>
-  <div class="basket" id="basket" role="group" aria-label="Pieces"></div>
+  <div class="hint" id="hint"></div>
   <section class="win" id="win" hidden></section>
   <details id="rules">
     <summary>How to play</summary>
     <ul>
-      <li><svg viewBox="-24 -24 48 48" id="r1"></svg><span>Place every piece from the tray. Each piece has a colour and a shape, and each one appears exactly once. Together the patches and the clues allow exactly one answer.</span></li>
+      <li><svg viewBox="-24 -24 48 48" id="r1"></svg><span>Fill every square. Each piece has a colour and a shape, and each one appears exactly once. Together the patches and the clues allow exactly one answer.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r2"></svg><span><b>Patches.</b> The shapes beside the board are every colour patch in the finished box, as they’ll look on the board (no rotating). Squares of the same colour that touch belong to the same patch, so two patches of one colour never touch. Work out where each one fits. Finished patches fade out.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r7"></svg><span><b>Fragments.</b> A small snapshot of the finished box, the right way up. Each filled square shows a shape, a colour, or both, and dotted squares can hold anything. That exact arrangement appears somewhere in the box.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r3"></svg><span><b>Sets.</b> A dashed area on the board holds exactly the shapes on its tag, in any order.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r4"></svg><span><b>Tally.</b> A number at the end of a row or column says how many pieces in that line have that colour or shape. A 0 means none.</span></li>
-      <li><svg viewBox="-24 -24 48 48" id="r8"></svg><span><b>Notes and stamps.</b> Press and hold a square, or start sliding from it, and a wheel opens: shapes on top, colours below. Slide over a shape, carry on to a colour, and let go. With the <b>Pen</b> they go on the square as notes; slide the switch to <b>Stamp</b> and that piece is placed instead. Let go without sliding and you can tap the wheel. A quick tap still places the piece picked in the tray.</span></li>
+      <li><svg viewBox="-24 -24 48 48" id="r8"></svg><span><b>Notes and stamps.</b> Tap a square and a wheel opens: shapes on top, colours below. With the <b>Pen</b>, tap as many as you like and confirm with ✓ to keep them as notes. Slide the switch to <b>Stamp</b> and tap one shape and one colour to place that piece. Tap a placed piece to swap it. When a square's notes are down to exactly one shape and one colour, press and hold it to stamp that piece. You can also hold and slide through the wheel; a strand of yarn shows where you're heading. The broom clears the square; tap well away from the wheel to close it with no changes.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r6"></svg><span><b>Peek</b> pins one correct piece for you. Your result shows how many peeks you used.</span></li>
     </ul>
   </details>
@@ -400,7 +416,7 @@ function notesSVG(m){const sh=[0,1,2,3].filter(k=>m>>k&1),co=[0,1,2,3].filter(k=
   return row(sh,-13,(v,x,y)=>`<g transform="translate(${x},${y})">${glyph(v,4.4,'nt')}</g>`)+row(co,14,(v,x,y)=>`<circle cx="${x}" cy="${y}" r="4.4" class="c${v}"/>`)}
 const piece=(p,sz=Z-12)=>`<rect x="${-sz/2}" y="${-sz/2}" width="${sz}" height="${sz}" rx="${sz*.18}" class="c${p>>2}"/>${glyph(p&3,sz*.24,'gly')}`;
 
-let P,st,mode='daily',sel=0,timerInt=null,last=-1,nope=-1;
+let P,st,mode='daily',timerInt=null,last=-1,nope=-1;
 // from ONE_FROM every daily is a 3 x 3 box with one of each piece; before it, 4 x 4 weekdays and 5 x 5 weekends
 const ONE_FROM='2026-11-26';
 function dayInfo(on){const D=puzzDay(on),U=D.iso>=ONE_FROM;return{num:D.num,iso:D.iso,U,N:U?3:D.weekend?5:4,label:D.label}}   // puzzDay is in puzz-core.js
@@ -422,12 +438,10 @@ function load(m,seedOverride){
   if(!st.notes||st.notes.length!==P.n)st.notes=new Array(P.n).fill(0);   // notes per square: bits 0-3 shapes, 4-7 colours
   closeWheel();
   st.peeks.forEach(i=>P.pinned[i]=true);
-  $('win').hidden=true;$('revealBtn').disabled=st.solved;sel=firstAvail(0);erasing=false;render();tick();if(st.solved)showWin();
+  $('win').hidden=true;$('revealBtn').disabled=st.solved;erasing=false;render();tick();if(st.solved)showWin();
 }
 function persist(){if(mode==='daily')store.set('shadowbox-daily-v3',{iso:P.iso,st})}
 function remaining(){const r=P.tray.slice();st.board.forEach(p=>{if(p>=0)r[p]--});return r}
-function firstAvail(f){const r=remaining();for(let k=0;k<16;k++){const p=(f+k)%16;if(r[p]>0)return p}return f}
-
 // clue status against the partial board: 'bad' (already broken), 'ok' (complete and true) or ''
 function status(c){const b=st.board,pv=(p,pr)=>pr==='c'?p>>2:p&3;
   if(c.t==='g'){const n=[0,0,0,0];let f=0;c.cells.forEach(i=>{if(b[i]>=0){n[b[i]&3]++;f++}});if(n.some((x,k)=>x>c.need[k]))return'bad';return f===c.cells.length?'ok':''}
@@ -439,8 +453,10 @@ function status(c){const b=st.board,pv=(p,pr)=>pr==='c'?p>>2:p&3;
 
 function render(){
   const N=P.N,lines=['r','c'].map(l=>Array.from({length:N},(_,i)=>P.clues.filter(c=>c.t==='n'&&c.line===l&&c.idx===i)));
-  const anyR=lines[0].some(a=>a.length),anyC=lines[1].some(a=>a.length);
-  const W=N*Z+(anyR?78:4),H=N*Z+(anyC?62:4);
+  // Tallies sit in a slim gutter right of and below the grid that is always kept, tallies or not, so the play
+  // area is the same size and in the same place every day. Row tallies stack in the row's height; column tallies
+  // stand upright, side by side, inside the column's width.
+  const G=42,W=N*Z+G,H=N*Z+G;
   let s='';const xy=i=>[(i%N)*Z,Math.floor(i/N)*Z];
   for(let i=0;i<P.n;i++){const[x,y]=xy(i),v=st.board[i];
     s+=`<g class="cell ${nope===i?'nope':''}" data-i="${i}" transform="translate(${x+Z/2},${y+Z/2})" role="button" aria-label="Row ${Math.floor(i/N)+1}, column ${i%N+1}: ${v>=0?CN[v>>2]+' '+SN[v&3]:'empty'}">`;
@@ -464,21 +480,21 @@ function render(){
       :`<rect class="bd" x="-7.5" y="-7.5" width="15" height="15" transform="rotate(45)"/>`;
     s+=`<g class="lk${bad}" data-k="${P.clues.indexOf(c)}" transform="translate(${cx},${cy})" pointer-events="none">${bd}<text>${c.same?'=':'≠'}</text></g>`});
   // tallies
-  const chip=(c,x,y)=>{const stt=status(c);const ic=c.prop==='c'?`<circle r="6" class="c${c.val}"/>`:glyph(c.val,5.2,'ink');
-    return `<g class="cnt ${stt==='bad'?'bad':stt==='ok'?'done':''}" data-k="${P.clues.indexOf(c)}" transform="translate(${x},${y})"><rect x="0" y="-11" width="34" height="22" rx="11"/><g transform="translate(11,0)">${ic}</g><text x="25" y="0.5">${c.k}</text></g>`};
-  lines[0].forEach((arr,r)=>arr.forEach((c,k)=>{s+=chip(c,N*Z+6+k*37,r*Z+Z/2)}));
-  lines[1].forEach((arr,cl)=>arr.forEach((c,k)=>{s+=chip(c,cl*Z+Z/2-17,N*Z+16+k*26)}));
+  // a tally chip centred on x,y: a sideways pill for rows (icon then number), an upright one for columns (icon over number)
+  const chip=(c,x,y,up)=>{const stt=status(c);const ic=c.prop==='c'?`<circle r="6" class="c${c.val}"/>`:glyph(c.val,5.2,'ink');
+    const box=up?`<rect x="-12" y="-17" width="24" height="34" rx="12"/><g transform="translate(0,-6)">${ic}</g><text x="0" y="8.5">${c.k}</text>`
+      :`<rect x="-17" y="-11" width="34" height="22" rx="11"/><g transform="translate(-6,0)">${ic}</g><text x="8" y="0.5">${c.k}</text>`;
+    return `<g class="cnt ${stt==='bad'?'bad':stt==='ok'?'done':''}" data-k="${P.clues.indexOf(c)}" transform="translate(${x},${y})">${box}</g>`};
+  lines[0].forEach((arr,r)=>arr.forEach((c,k)=>{s+=chip(c,N*Z+G/2+1,r*Z+Z/2+(k-(arr.length-1)/2)*25)}));
+  lines[1].forEach((arr,cl)=>arr.forEach((c,k)=>{s+=chip(c,cl*Z+Z/2+(k-(arr.length-1)/2)*27,N*Z+G/2+1,true)}));
   const svg=$('svg');svg.setAttribute('viewBox',`-4 -10 ${W+4} ${H+10}`);svg.innerHTML=s;feelBoard();last=-1;
-  $('board').classList.toggle('stamp',tool==='stamp');markOpen();
+  $('board').classList.toggle('stamp',wheelAt>=0?wStamp:tool==='stamp');markOpen();
   patchPanel();
-  const rem=remaining();
-  const inPlay=p=>!P.U||(p>>2)<P.N&&(p&3)<P.N;$('basket').style.gridTemplateColumns=`repeat(${P.U?P.N:4},1fr)`;
   $('eraseBtn').setAttribute('aria-pressed',erasing);$('eraseBtn').disabled=$('undoBtn').disabled=!!st.solved;
   if(!st.solved)$('undoBtn').disabled=!(st.hist&&st.hist.length);$('svg').classList.toggle('erasing',erasing);
-  $('basket').innerHTML=Array.from({length:16},(_,p)=>p).filter(inPlay).map(p=>`<button class="pc" data-p="${p}" aria-pressed="${!erasing&&sel===p}" ${rem[p]<=0?'disabled':''} aria-label="${CN[p>>2]} ${SN[p&3]}, ${rem[p]} left"><svg viewBox="-26 -26 52 52">${piece(p,46)}</svg><span class="n">${rem[p]>0&&!P.U?rem[p]:''}</span></button>`).join('');
   $('peekN').textContent=st.peeks.length?`(${st.peeks.length})`:'';
   const empty=st.board.filter(v=>v<0).length;
-  $('hint').textContent=st.solved?'':erasing?'Erasing · tap a square to empty it, or pick a piece to place again':empty?`${empty} squares to fill · hold a square for ${tool==='stamp'?'the stamp':'notes'}`:(P&&P.clues.some(c=>c.t!=='f'&&status(c)==='bad')?'The box is full, but a clue is broken. Look for red.':'The box is full, but the colour patches don’t match the set beside the board.');
+  $('hint').textContent=st.solved?'':erasing?'Erasing · tap a square to empty it, or tap Erase again to stop':empty?`${empty} squares to fill · tap a square to ${tool==='stamp'?'stamp a piece':'write notes'}`:(P&&P.clues.some(c=>c.t!=='f'&&status(c)==='bad')?'The box is full, but a clue is broken. Look for red.':'The box is full, but the colour patches don’t match the set beside the board.');
 }
 // which patches are already finished on the board: a complete same-colour group with no empty square beside it
 function donePatches(){const N=P.N,cols=st.board.map(p=>p>=0?p>>2:-1),comps=patchesOf(cols,N),done={};
@@ -488,9 +504,9 @@ function patchPanel(){const done=donePatches(),used={};
   $('patches').innerHTML=order.map(pt=>{const u=used[pt.key]=(used[pt.key]||0)+1,ok=u<=(done[pt.key]||0);
     const h=Math.max(...pt.shape.map(o=>o[0]))+1,w=Math.max(...pt.shape.map(o=>o[1]))+1,z=13;
     return `<span class="patch ${ok?'ok':''}" title="${pt.shape.length} ${CN[pt.color]}"><svg viewBox="-1 -1 ${w*z+2} ${h*z+2}" width="${w*z+2}" height="${h*z+2}">${pt.shape.map(([r,c])=>`<rect x="${c*z+.5}" y="${r*z+.5}" width="${z-1}" height="${z-1}" rx="2.5" class="c${pt.color}"/>`).join('')}</svg></span>`}).join('');
-  const n=Object.values(done).reduce((a,b)=>a+b,0);$('patchHead').textContent=`Patches · ${Math.min(n,P.patches.length)} of ${P.patches.length} in place`;
+  const n=Object.values(done).reduce((a,b)=>a+b,0);$('patchHead').textContent=`Patches · ${Math.min(n,P.patches.length)}/${P.patches.length}`;
   const fr=P.clues.filter(c=>c.t==='r');$('fragBox').hidden=!fr.length;
-  $('fragHead').textContent=`Fragments · ${fr.filter(c=>status(c)==='ok').length} of ${fr.length} found`;
+  $('fragHead').textContent=`Fragments · ${fr.filter(c=>status(c)==='ok').length}/${fr.length}`;
   $('frags').innerHTML=fr.map(c=>fragSVG(c,status(c))).join('')}
 function fragSVG(c,stt){const z=24,h=Math.max(...c.cells.map(o=>o.r))+1,w=Math.max(...c.cells.map(o=>o.c))+1;let s='';
   for(let r=0;r<h;r++)for(let k=0;k<w;k++){const sp=c.cells.find(o=>o.r===r&&o.c===k),x=k*z+z/2,y=r*z+z/2;
@@ -523,11 +539,7 @@ function placeAt(i){
   if(st.solved)return;if(P.pinned[i]){flash(i);return}
   const cur=st.board[i];
   if(erasing){if(cur>=0){snap();st.board[i]=-1;render();persist()}else if(st.notes[i]){snap();st.notes[i]=0;render();persist()}return}
-  if(cur===sel){snap();st.board[i]=-1;render();persist();return}
-  if(remaining()[sel]<=0){if(cur>=0){snap();st.board[i]=-1;render();persist()}return}
-  if(!st.started){st.started=true;startTimer()}
-  snap();st.board[i]=sel;st.log.push(i);last=i;if(remaining()[sel]<=0)sel=firstAvail(sel);
-  check();render();persist();
+  down=null;openWheel(i);   // one tap opens the wheel and it stays open for taps
 }
 function flash(i){nope=i;render();setTimeout(()=>{nope=-1;render()},380)}
 function peek(){
@@ -567,68 +579,112 @@ function tick(){$('timer').textContent=fmt(st.elapsed||0)}
 // Pen writes notes; Stamp places the piece. One slide can pick a shape then a colour. Picking goes by the direction
 // you slide from where you pressed, so a quick flick works and letting go without sliding never picks anything.
 let tool='pen',wheelAt=-1,picks={},hot=null,holdT=null,downCell=-1,down=null,holding=false,eatClick=false;
-const HOLD=140;
-const canWheel=i=>!st.solved&&!P.pinned[i]&&(tool==='stamp'||st.board[i]<0);
+const HOLD=140,HOLD_TOUCH=300;   // on touch a slightly longer hold, so a swipe has time to become a scroll
+// a placed piece always gets the stamp wheel (notes under a piece mean nothing), so holding it swaps it for another
+let wStamp=false;
+const canWheel=i=>!st.solved&&!P.pinned[i];
 function markOpen(){const g=wheelAt>=0&&$('svg').querySelector(`[data-i="${wheelAt}"]`);if(g)g.classList.add('open')}
-function openWheel(i){wheelAt=i;picks={};hot=null;eatClick=true;
+const BROOM='<svg viewBox="0 0 24 24"><path d="M19 3l-7 8"/><path d="M10 10l4 4"/><path d="M4 21c1-5 3-8 6-10l4 4c-2 3-5 5-10 6z"/><path d="M7 18l2-2M9.5 19.5l1.5-1.5"/></svg>',
+  CHECK='<svg viewBox="-8 -8 16 16"><path d="M-5,0.5L-1.5,4L5,-4"/></svg>';
+let pend=0,wReach=0;   // wReach: how far from the wheel's middle a tap still counts as a near-miss   // pen notes tapped in the open wheel, kept until the check
+function openWheel(i){wheelAt=i;picks={};hot=null;eatClick=true;pend=st.notes[i];wStamp=tool==='stamp'||st.board[i]>=0;$('board').classList.toggle('stamp',wStamp);
   const base=$('svg').querySelector(`[data-i="${i}"] .base`),b=$('board').getBoundingClientRect(),r=base.getBoundingClientRect();
-  const k=P.U?P.N:4,R=k===3?74:80,padX=R+28,padY=R+46,span=180/k,stamp=tool==='stamp',m=st.notes[i],p=st.board[i];
-  const x=Math.max(padX,Math.min(b.width-padX,r.left+r.width/2-b.left)),y=Math.max(padY,Math.min(b.height-padY,r.top+r.height/2-b.top));
-  const opts=[];for(let v=0;v<k;v++)opts.push({k:'s',v,a:(-180+span*(v+.5))*Math.PI/180});for(let v=0;v<k;v++)opts.push({k:'c',v,a:span*(k-v-.5)*Math.PI/180});
-  const rad=$('radial');rad.style.left=x+'px';rad.style.top=y+'px';
-  rad.innerHTML=opts.map(o=>{const noted=!!(m>>(o.k==='s'?o.v:o.v+4)&1),on=stamp?p>=0&&(o.k==='s'?(p&3):(p>>2))===o.v:noted;
-    const face=o.k==='s'?`<svg viewBox="-12 -12 24 24">${glyph(o.v,7.5,'ink')}</svg>`:`<span class="swatch c${o.v}" style="background:var(--f${o.v})"></span>`;
-    return `<button class="opt" data-k="${o.k}" data-v="${o.v}" data-a="${o.a}" aria-pressed="${on}" aria-label="${o.k==='s'?SN[o.v]:CN[o.v]}" style="--x:${(R*Math.cos(o.a)).toFixed(1)}px;--y:${(R*Math.sin(o.a)).toFixed(1)}px">${face}${stamp&&noted?'<span class="nd"></span>':''}</button>`}).join('')
-    +`<button class="opt mid" data-k="x" aria-label="${stamp?'Lift the piece off':'Clear notes'}" style="--x:0px;--y:0px"></button>`
+  // shapes with no colour along the top, colours with no shape along the bottom. Pen: they're notes. Stamp: one
+  // shape and one colour (two taps, or one slide through both) make the piece.
+  const k=P.U?P.N:4,m=st.notes[i],p=st.board[i],D=Math.PI/180,opts=[],R=k===3?94:102,bt=50,span=180/k;
+  for(let v=0;v<k;v++)opts.push({k:'s',v,a:(-180+span*(v+.5))*D});for(let v=0;v<k;v++)opts.push({k:'c',v,a:span*(k-v-.5)*D});
+  const pad=R+bt/2+10,padY=R+46;wReach=R+bt/2+40;
+  const x=Math.max(pad,Math.min(b.width-pad,r.left+r.width/2-b.left)),y=Math.max(padY,Math.min(b.height-padY,r.top+r.height/2-b.top));
+  const rad=$('radial');rad.style.left=x+'px';rad.style.top=y+'px';rad.style.setProperty('--bt',bt+'px');
+  rad.innerHTML=opts.map(o=>{let face,on,label,noted=false;
+      {noted=!!(m>>(o.k==='s'?o.v:o.v+4)&1);on=wStamp?p>=0&&(o.k==='s'?(p&3):(p>>2))===o.v:noted;label=o.k==='s'?SN[o.v]:CN[o.v];
+        face=o.k==='s'?`<svg viewBox="-12 -12 24 24">${glyph(o.v,7.5,'ink')}</svg>`:`<span class="swatch" style="background:var(--f${o.v})"></span>`}
+      return `<button class="opt${o.k==='p'?' pp':''}" data-k="${o.k}" data-v="${o.v}" data-a="${o.a}" aria-pressed="${on}" aria-label="${label}" style="--x:${(R*Math.cos(o.a)).toFixed(1)}px;--y:${(R*Math.sin(o.a)).toFixed(1)}px">${face}${wStamp&&noted?'<span class="nd"></span>':''}</button>`}).join('')
+    +`<button class="opt mid" data-k="ok" aria-label="${wStamp?'Close':'Done: keep these notes'}" style="--x:0px;--y:0px"></button>`
+    // the broom, tucked just under the middle (away from the shapes and colours), clears the notes (pen) or lifts the piece off (stamp)
+    +`<button class="opt act broom" data-k="broom" aria-label="${wStamp?'Lift the piece off':'Clear all notes'}" style="--x:0px;--y:${wStamp?46:38}px">${BROOM}</button>`
     +`<span class="lab" style="left:0;top:${-R-36}px">shape</span><span class="lab" style="left:0;top:${R+36}px">colour</span>`;
-  midFace();rad.classList.add('on');$('scrim').classList.add('on');markOpen();try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(8)}catch(e){}}
+  midFace();rad.classList.add('on');$('scrim').classList.add('on');markOpen();yarnStart();
+  try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(8)}catch(e){}}
 function closeWheel(){if(wheelAt<0)return;const g=$('svg').querySelector('.cell.open');if(g)g.classList.remove('open');
-  wheelAt=-1;picks={};hot=null;holding=false;$('radial').classList.remove('on');$('radial').innerHTML='';$('scrim').classList.remove('on')}
-// the middle button: pen = clear the notes; stamp = a live preview of the piece being built (tap it to lift the piece off)
+  wheelAt=-1;picks={};hot=null;holding=false;$('radial').classList.remove('on');$('radial').innerHTML='';$('scrim').classList.remove('on');$('board').classList.toggle('stamp',tool==='stamp');yarnStop()}
+// the middle button: pen = clear the notes; stamp = a preview of the piece you're heading for (tap it to lift the piece off)
 function midFace(){const mid=$('radial').querySelector('.mid');if(!mid)return;
-  if(tool!=='stamp'){mid.innerHTML='<svg viewBox="-8 -8 16 16"><path class="ink" d="M-5,-5L5,5M5,-5L-5,5"/></svg>';return}
-  const s=picks.s?+picks.s.dataset.v:-1,c=picks.c?+picks.c.dataset.v:-1;
-  mid.innerHTML=`<svg viewBox="-26 -26 52 52"><rect x="-22" y="-22" width="44" height="44" rx="8" ${c>=0?`class="c${c}"`:'fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"'}/>${s>=0?glyph(s,11,c>=0?'gly':'ink'):''}</svg>`}
+  if(!wStamp){mid.innerHTML=CHECK;mid.classList.toggle('dirty',pend!==st.notes[wheelAt]);return}
+  const s_=picks.s?+picks.s.dataset.v:-1,c=picks.c?+picks.c.dataset.v:-1;
+  mid.innerHTML=`<svg viewBox="-26 -26 52 52"><rect x="-22" y="-22" width="44" height="44" rx="8" ${c>=0?`class="c${c}"`:'fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"'}/>${s_>=0?glyph(s_,11,c>=0?'gly':'ink'):''}</svg>`}
+// passing over (or tapping) a shape, then a colour, keeps one of each; a later one of the same kind takes over
 function pickOver(o){if(!o)return;const k=o.dataset.k;if(picks[k]===o)return;picks[k]&&picks[k].classList.remove('picked');picks[k]=o;o.classList.add('picked');midFace()}
 function optAt(x,y){if(wheelAt<0||!down)return null;const dx=x-down.x,dy=y-down.y;if(Math.hypot(dx,dy)<24)return null;
   const a=Math.atan2(dy,dx);let best=null,bd=9;
-  $('radial').querySelectorAll('.opt:not(.mid)').forEach(o=>{const d=Math.abs(Math.atan2(Math.sin(a-o.dataset.a),Math.cos(a-o.dataset.a)));if(d<bd){bd=d;best=o}});return best}
+  $('radial').querySelectorAll('.opt:not(.mid):not(.act)').forEach(o=>{const d=Math.abs(Math.atan2(Math.sin(a-o.dataset.a),Math.cos(a-o.dataset.a)));if(d<bd){bd=d;best=o}});return best}
+// ---- yarn: a strand follows your finger from where you pressed, and a dotted line runs from the wheel's middle to
+// the mark or piece you're heading for, in that piece's colour ----
+let yarnPts=[];
+function yarnStart(){yarnStop();if(!down)return;const y=document.createElementNS('http://www.w3.org/2000/svg','svg');y.id='yarn';y.setAttribute('class','yarn');$('board').appendChild(y);
+  const b=$('board').getBoundingClientRect();yarnPts=[[down.x-b.left,down.y-b.top]];yarnDraw()}
+function yarnStop(){const y=$('yarn');if(y)y.remove();yarnPts=[]}
+function yarnAdd(x,y){if(!$('yarn'))return;const b=$('board').getBoundingClientRect(),q=[x-b.left,y-b.top],l=yarnPts[yarnPts.length-1];
+  if(l&&Math.hypot(q[0]-l[0],q[1]-l[1])<3)return;yarnPts.push(q);if(yarnPts.length>60)yarnPts.shift();yarnDraw()}
+function yarnDraw(){const y=$('yarn');if(!y)return;const b=$('board').getBoundingClientRect(),rad=$('radial'),rc=rad.getBoundingClientRect();
+  const o=hot,col=o?(o.dataset.k==='c'?`var(--f${o.dataset.v})`:'var(--ink)'):'var(--muted)';
+  y.setAttribute('viewBox',`0 0 ${b.width} ${b.height}`);
+  // a smooth strand through the points (midpoint curves)
+  let d='';const P_=yarnPts;if(P_.length){d=`M${P_[0][0].toFixed(1)},${P_[0][1].toFixed(1)}`;
+    for(let j=1;j<P_.length-1;j++){const mx=(P_[j][0]+P_[j+1][0])/2,my=(P_[j][1]+P_[j+1][1])/2;d+=`Q${P_[j][0].toFixed(1)},${P_[j][1].toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)}`}
+    if(P_.length>1){const l=P_[P_.length-1];d+=`L${l[0].toFixed(1)},${l[1].toFixed(1)}`}}
+  let aim='';if(o){const ob=o.getBoundingClientRect(),cx=rc.left-b.left,cy=rc.top-b.top,ex=ob.left+ob.width/2-b.left,ey=ob.top+ob.height/2-b.top;
+    aim=`<line class="aim" x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" style="stroke:${col}"/>`}
+  const end=P_[P_.length-1];
+  y.innerHTML=aim+(d?`<path class="strand" d="${d}" style="stroke:${col}"/><path class="twist" d="${d}"/>`:'')+(end?`<circle class="knot" cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="6" style="fill:${col}"/>`:'')}
 function toggleNotes(i,list){if(!list.length)return;snap();list.forEach(o=>{st.notes[i]^=1<<(+o.dataset.v+(o.dataset.k==='c'?4:0))});render();persist()}
 function stampAt(i,p){
   if(st.board[i]===p)return;
   if(remaining()[p]<=0){const j=st.board.findIndex((v,k)=>v===p&&!P.pinned[k]&&k!==i);if(j<0){flash(i);return}snap();st.board[j]=-1}   // that piece moves here
   else snap();
   if(!st.started){st.started=true;startTimer()}
-  st.board[i]=p;st.log.push(i);last=i;erasing=false;if(remaining()[sel]<=0)sel=firstAvail(sel);check();render();persist()}
+  st.board[i]=p;st.log.push(i);last=i;erasing=false;check();render();persist()}
 function stampPicks(){const i=wheelAt,p=+picks.c.dataset.v*4+ +picks.s.dataset.v;closeWheel();stampAt(i,p)}
 function tapOpt(o){const i=wheelAt,k=o.dataset.k;
-  if(tool==='stamp'){
-    if(k==='x'){closeWheel();if(st.board[i]>=0){snap();st.board[i]=-1;render();persist()}return}
-    pickOver(o);if(picks.s&&picks.c)stampPicks();return}
-  if(k==='x'){closeWheel();if(st.notes[i]){snap();st.notes[i]=0;render();persist()}return}
-  toggleNotes(i,[o]);o.setAttribute('aria-pressed',o.getAttribute('aria-pressed')!=='true')}
+  if(k==='broom'){const stp=wStamp;closeWheel();
+    if(stp){if(st.board[i]>=0){snap();st.board[i]=-1;render();persist()}}else if(st.notes[i]){snap();st.notes[i]=0;render();persist()}return}
+  if(k==='ok'){const n=pend;closeWheel();if(!wStamp&&n!==st.notes[i]){snap();st.notes[i]=n;render();persist()}return}
+  if(wStamp){pickOver(o);if(picks.s&&picks.c)stampPicks();return}   // two taps: a shape and a colour, either order
+  pend^=1<<(+o.dataset.v+(k==='c'?4:0));o.setAttribute('aria-pressed',!!(pend>>(+o.dataset.v+(k==='c'?4:0))&1));midFace()}
 function openNow(i){clearTimeout(holdT);holding=true;openWheel(i)}
+// notes down to exactly one shape and one colour on an empty square: that's the piece a hold will stamp
+function readyPiece(i){const m=st.notes[i],sh=m&15,co=m>>4&15;
+  if(st.board[i]>=0||!sh||!co||(sh&sh-1)||(co&co-1))return -1;return Math.log2(co)*4+Math.log2(sh)}
+// a hold on a square whose notes name one piece stamps it straight away (Pen or Stamp); any other hold opens the wheel
+function holdFire(i){const p=readyPiece(i);if(p<0){openNow(i);return}
+  clearTimeout(holdT);downCell=-1;eatClick=true;stampAt(i,p)}
 function setTool(t){tool=t;closeWheel();$('toolSw').setAttribute('aria-checked',t==='stamp');render()}
 $('toolSw').onclick=()=>setTool(tool==='pen'?'stamp':'pen');
 $('board').addEventListener('contextmenu',e=>{e.preventDefault();const g=e.target.closest('.cell');
   if(g&&canWheel(+g.dataset.i)){clearTimeout(holdT);down=null;closeWheel();openWheel(+g.dataset.i)}});
 $('board').addEventListener('pointerdown',e=>{if(e.button===2)return;
   const o=e.target.closest('.radial .opt');if(o){eatClick=true;tapOpt(o);return}   // wheel open: tap marks one by one
-  if(wheelAt>=0){eatClick=true;closeWheel();return}                                   // tap outside closes it
+  if(wheelAt>=0){eatClick=true;if(pastWheel(e))closeWheel();return}                   // a tap well outside closes it, changing nothing; a near-miss does nothing
   eatClick=false;const g=e.target.closest('.cell');if(!g)return;const i=+g.dataset.i;if(!canWheel(i))return;
-  downCell=i;down={x:e.clientX,y:e.clientY};holdT=setTimeout(()=>openNow(i),HOLD)});
+  downCell=i;down={x:e.clientX,y:e.clientY};holdT=setTimeout(()=>holdFire(i),e.pointerType==='touch'?HOLD_TOUCH:HOLD)});
+// Scrolling: the board lets the page scroll up and down (touch-action:pan-y). On touch, a drag that starts up or down
+// before the wheel opens is a scroll; a short hold, or a sideways start, opens the wheel, and from then on the
+// touchmove below stops the page moving so the slide goes to the wheel. With a mouse any slide opens it at once.
+$('board').addEventListener('touchmove',e=>{if(holding||wheelAt>=0)e.preventDefault()},{passive:false});
 addEventListener('pointermove',e=>{
-  if(!holding){if(downCell>=0&&wheelAt<0&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)openNow(downCell);if(!holding)return}   // the move that opens it can pick too
-  const o=optAt(e.clientX,e.clientY);if(o!==hot){hot&&hot.classList.remove('hot');hot=o;hot&&hot.classList.add('hot')}pickOver(o)});
+  if(!holding){if(downCell>=0&&wheelAt<0){const dx=e.clientX-down.x,dy=e.clientY-down.y;
+      if(Math.hypot(dx,dy)>8){if(e.pointerType!=='touch')openNow(downCell);else{clearTimeout(holdT);downCell=-1}}}   // on touch, moving before the hold = a scroll
+    if(!holding)return}   // the move that opens it can pick too
+  const o=optAt(e.clientX,e.clientY);if(o!==hot){hot&&hot.classList.remove('hot');hot=o;hot&&hot.classList.add('hot')}pickOver(o);yarnAdd(e.clientX,e.clientY);yarnDraw()});
 addEventListener('pointerup',e=>{clearTimeout(holdT);const was=downCell;downCell=-1;if(!holding)return;
   holding=false;pickOver(optAt(e.clientX,e.clientY));hot&&hot.classList.remove('hot');hot=null;
-  if(tool==='stamp'){if(picks.s&&picks.c)stampPicks();return}   // with only one picked the wheel waits for a tap on the other
-  const got=[picks.s,picks.c].filter(Boolean);if(got.length){closeWheel();toggleNotes(was,got)}});
-addEventListener('pointercancel',()=>{clearTimeout(holdT);downCell=-1;holding=false});
+  if(wStamp){if(picks.s&&picks.c)stampPicks();else yarnStop();return}   // only one (or none) picked: the wheel stays open for taps
+  const got=[picks.s,picks.c].filter(Boolean);if(got.length){closeWheel();toggleNotes(was,got)}else yarnStop()});
+addEventListener('pointercancel',()=>{clearTimeout(holdT);downCell=-1;holding=false;yarnStop()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeWheel()});
-document.addEventListener('pointerdown',e=>{if(wheelAt>=0&&!e.target.closest('#board'))closeWheel()},true);   // a tap anywhere else closes it
+function pastWheel(e){const r=$('radial').getBoundingClientRect();return Math.hypot(e.clientX-r.left,e.clientY-r.top)>wReach}
+document.addEventListener('pointerdown',e=>{if(wheelAt>=0&&!e.target.closest('#board')&&pastWheel(e))closeWheel()},true);   // a tap anywhere else closes it
 $('svg').addEventListener('click',e=>{if(eatClick){eatClick=false;return}const g=e.target.closest('[data-i]');if(g)placeAt(+g.dataset.i)});
-$('basket').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b&&!b.disabled){sel=+b.dataset.p;erasing=false;render()}});
 $('eraseBtn').onclick=()=>setErasing(!erasing);
 $('undoBtn').onclick=undo;
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
