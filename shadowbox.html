@@ -43,7 +43,7 @@ h1 span{color:var(--f1)}
 .btn:hover{border-color:var(--ink)}
 .btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 :focus-visible{outline:2.5px solid var(--f1);outline-offset:2px}
-.board{background:var(--surface);border-radius:18px;padding:12px;touch-action:manipulation}
+.board{position:relative;background:var(--surface);border-radius:18px;padding:12px;touch-action:none;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .board svg{display:block;width:100%;height:auto;max-height:64vh;user-select:none;-webkit-user-select:none}
 .cell{cursor:pointer}
 .cell .base{fill:var(--bg);stroke:var(--line);stroke-width:1}
@@ -95,6 +95,52 @@ details ul{margin:10px 0 2px;padding:0;list-style:none;display:flex;flex-directi
 details li{display:flex;gap:12px;align-items:center}
 details li svg{flex:none;width:44px;height:44px}
 .hint{font-size:13px;color:var(--muted);text-align:center;min-height:1.5em}
+.tools{display:flex;justify-content:center;gap:8px}
+.tools .btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px}
+.tools .btn svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tools .btn[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.btn:disabled{opacity:.4;cursor:default}.btn:disabled:hover{border-color:var(--line)}
+.erasing .cell{cursor:crosshair}
+.tools{flex-wrap:wrap;align-items:center;gap:6px}
+.tools .btn{padding:7px 11px}
+/* notes inside an empty square: colourless shapes on top, shapeless colours below */
+.nt{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.cell.open .base{stroke:var(--ink);stroke-width:2.4;stroke-dasharray:5 4}
+.stamp .cell.open .base{stroke-dasharray:none}
+/* Pen / Stamp: one switch, a thumb that glides between them */
+.sw{position:relative;display:grid;grid-template-columns:1fr 1fr;width:156px;padding:3px;border:0;border-radius:999px;background:var(--felt);cursor:pointer;
+  font:600 13px var(--display);color:var(--muted)}
+.sw::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--surface);
+  box-shadow:0 1px 4px rgb(0 0 0/.18);transition:transform .22s cubic-bezier(.3,1.25,.5,1),background-color .22s}
+.sw[aria-checked="true"]::before{transform:translateX(100%);background:var(--ink)}
+.sw span{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 0;transition:color .22s}
+.sw svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sw[aria-checked="false"] .s-pen{color:var(--ink)}
+.sw[aria-checked="true"] .s-stamp{color:var(--surface)}
+@media (prefers-reduced-motion:reduce){.sw::before,.sw span{transition:none}}
+/* the wheel */
+.scrim{position:absolute;inset:0;border-radius:18px;background:color-mix(in srgb,var(--bg) 72%,transparent);opacity:0;pointer-events:none;z-index:2}
+.scrim.on{opacity:1;pointer-events:auto}
+.radial{position:absolute;width:0;height:0;pointer-events:none;z-index:3;display:none}
+.radial.on{display:block}
+.radial .opt{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:var(--ink);
+  display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;padding:0;
+  box-shadow:0 2px 8px rgb(0 0 0/.18);transform:translate(var(--x),var(--y));transition:transform .08s}
+.radial .opt svg{width:24px;height:24px}
+.radial .opt .swatch{width:24px;height:24px;border-radius:50%}
+.radial .opt[aria-pressed="true"]{border-color:var(--ink);border-width:3px;background:var(--felt)}
+.radial .opt.picked{background:var(--ink)}
+.radial .opt.picked .ink{stroke:var(--surface)}
+.radial .opt.picked .swatch{box-shadow:0 0 0 3px var(--surface)}
+.radial .opt.hot{transform:translate(var(--x),var(--y)) scale(1.18);border-color:var(--ink)}
+.radial .opt.mid{width:36px;height:36px;margin:-18px 0 0 -18px;border-style:dashed}
+.radial .opt.mid svg{width:16px;height:16px}
+.radial .opt .nd{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--muted)}
+.radial .lab{position:absolute;white-space:nowrap;font:600 11px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);transform:translate(-50%,-50%)}
+.stamp .radial .opt{border-width:2.5px;border-color:var(--ink)}
+.stamp .radial .opt .ink{stroke-width:3}
+.stamp .radial .opt.mid{width:52px;height:52px;margin:-26px 0 0 -26px;border-style:solid;background:var(--bg)}
+.stamp .radial .opt.mid svg{width:40px;height:40px}
 </style>
 
 <link rel="stylesheet" href="puzz-feel.css?v=afefd904">
@@ -122,15 +168,20 @@ details li svg{flex:none;width:44px;height:44px}
     <div id="dailyInfo"></div>
     <div class="row">
       <button class="btn" id="peekBtn">Peek <span id="peekN"></span></button>
-      <button class="btn" id="resetBtn">Clear</button>
+      <button class="btn" id="resetBtn">Clear all</button>
       <button class="btn" id="revealBtn" title="Show the finished box">Reveal</button>
       <span class="timer" id="timer">0:00</span>
     </div>
   </div>
-  <div class="board"><svg id="svg" aria-label="Puzzle board"></svg></div>
+  <div class="board" id="board"><svg id="svg" aria-label="Puzzle board"></svg><div class="scrim" id="scrim"></div><div class="radial" id="radial"></div></div>
   <section class="patchbox"><div class="ph" id="patchHead">Patches</div><div class="patches" id="patches"></div>
     <div id="fragBox"><div class="ph" id="fragHead">Fragments</div><div class="patches" id="frags"></div></div></section>
   <div class="hint" id="hint"></div>
+  <div class="tools" role="group" aria-label="Tools">
+    <button class="sw" id="toolSw" role="switch" aria-checked="false" aria-label="Stamp: holding a square places pieces (off: pen, writes notes)" title="Hold a square: the pen writes notes, the stamp places pieces"><span class="s-pen"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Pen</span><span class="s-stamp"><svg viewBox="0 0 24 24"><path d="M9 4h6v4c0 2-2 3-2 5h5a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2h5c0-2-2-3-2-5z"/><path d="M5 20h14"/></svg>Stamp</span></button>
+    <button class="btn" id="eraseBtn" aria-pressed="false" title="Erase: tap squares to empty them"><svg viewBox="0 0 24 24"><path d="M8 20h12M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/><path d="M9 11l4.5 4.5"/></svg>Erase</button>
+    <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
+  </div>
   <div class="basket" id="basket" role="group" aria-label="Pieces"></div>
   <section class="win" id="win" hidden></section>
   <details id="rules">
@@ -141,7 +192,8 @@ details li svg{flex:none;width:44px;height:44px}
       <li><svg viewBox="-24 -24 48 48" id="r7"></svg><span><b>Fragments.</b> A small snapshot of the finished box, the right way up. Each filled square shows a shape, a colour, or both, and dotted squares can hold anything. That exact arrangement appears somewhere in the box.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r3"></svg><span><b>Sets.</b> A dashed area on the board holds exactly the shapes on its tag, in any order.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r4"></svg><span><b>Tally.</b> A number at the end of a row or column says how many pieces in that line have that colour or shape. A 0 means none.</span></li>
-            <li><svg viewBox="-24 -24 48 48" id="r6"></svg><span><b>Peek</b> pins one correct piece for you. Your result shows how many peeks you used.</span></li>
+      <li><svg viewBox="-24 -24 48 48" id="r8"></svg><span><b>Notes and stamps.</b> Press and hold a square, or start sliding from it, and a wheel opens: shapes on top, colours below. Slide over a shape, carry on to a colour, and let go. With the <b>Pen</b> they go on the square as notes; slide the switch to <b>Stamp</b> and that piece is placed instead. Let go without sliding and you can tap the wheel. A quick tap still places the piece picked in the tray.</span></li>
+      <li><svg viewBox="-24 -24 48 48" id="r6"></svg><span><b>Peek</b> pins one correct piece for you. Your result shows how many peeks you used.</span></li>
     </ul>
   </details>
 </div>
@@ -343,6 +395,9 @@ function glyph(s,r,cls){ // shape glyph centred at 0,0
   if(s===2){const h=r*1.05;return `<path class="${cls}" d="M0,${-h}L${h*.95},${h*.7}L${-h*.95},${h*.7}Z"/>`}
   const a=r*.85;return `<rect class="${cls}" x="${-a}" y="${-a}" width="${2*a}" height="${2*a}" rx="1.5"/>`;
 }
+// notes in an empty square (bits 0-3 shapes, 4-7 colours): small shape outlines on top, colour dots below
+function notesSVG(m){const sh=[0,1,2,3].filter(k=>m>>k&1),co=[0,1,2,3].filter(k=>m>>(k+4)&1),row=(a,y,f)=>a.map((v,j)=>f(v,(j-(a.length-1)/2)*13,y)).join('');
+  return row(sh,-13,(v,x,y)=>`<g transform="translate(${x},${y})">${glyph(v,4.4,'nt')}</g>`)+row(co,14,(v,x,y)=>`<circle cx="${x}" cy="${y}" r="4.4" class="c${v}"/>`)}
 const piece=(p,sz=Z-12)=>`<rect x="${-sz/2}" y="${-sz/2}" width="${sz}" height="${sz}" rx="${sz*.18}" class="c${p>>2}"/>${glyph(p&3,sz*.24,'gly')}`;
 
 let P,st,mode='daily',sel=0,timerInt=null,last=-1,nope=-1;
@@ -364,8 +419,10 @@ function load(m,seedOverride){
     try{history.replaceState(null,'','#'+P.code)}catch(e){}}
   P.n=P.N*P.N;P.pinned=new Array(P.n).fill(false);P.clues.forEach(c=>{if(c.t==='f')P.pinned[c.i]=true});
   st=saved?saved.st:{board:P.pinned.map((b,i)=>b?P.sol[i]:-1),peeks:[],log:[],elapsed:0,started:false,solved:false};
+  if(!st.notes||st.notes.length!==P.n)st.notes=new Array(P.n).fill(0);   // notes per square: bits 0-3 shapes, 4-7 colours
+  closeWheel();
   st.peeks.forEach(i=>P.pinned[i]=true);
-  $('win').hidden=true;$('revealBtn').disabled=st.solved;sel=firstAvail(0);render();tick();if(st.solved)showWin();
+  $('win').hidden=true;$('revealBtn').disabled=st.solved;sel=firstAvail(0);erasing=false;render();tick();if(st.solved)showWin();
 }
 function persist(){if(mode==='daily')store.set('shadowbox-daily-v3',{iso:P.iso,st})}
 function remaining(){const r=P.tray.slice();st.board.forEach(p=>{if(p>=0)r[p]--});return r}
@@ -389,6 +446,7 @@ function render(){
     s+=`<g class="cell ${nope===i?'nope':''}" data-i="${i}" transform="translate(${x+Z/2},${y+Z/2})" role="button" aria-label="Row ${Math.floor(i/N)+1}, column ${i%N+1}: ${v>=0?CN[v>>2]+' '+SN[v&3]:'empty'}">`;
     s+=`<rect class="base" x="${-Z/2+1}" y="${-Z/2+1}" width="${Z-2}" height="${Z-2}" rx="4"/>`;
     if(v>=0)s+=`<g class="${last===i?'pop':''}">${piece(v)}</g>`;
+    else if(st.notes[i])s+=notesSVG(st.notes[i]);
     if(P.pinned[i])s+=`<circle class="pin" cx="${Z/2-9}" cy="${-Z/2+9}" r="4"/>`;
     s+='</g>'}
   // fences
@@ -411,13 +469,16 @@ function render(){
   lines[0].forEach((arr,r)=>arr.forEach((c,k)=>{s+=chip(c,N*Z+6+k*37,r*Z+Z/2)}));
   lines[1].forEach((arr,cl)=>arr.forEach((c,k)=>{s+=chip(c,cl*Z+Z/2-17,N*Z+16+k*26)}));
   const svg=$('svg');svg.setAttribute('viewBox',`-4 -10 ${W+4} ${H+10}`);svg.innerHTML=s;feelBoard();last=-1;
+  $('board').classList.toggle('stamp',tool==='stamp');markOpen();
   patchPanel();
   const rem=remaining();
   const inPlay=p=>!P.U||(p>>2)<P.N&&(p&3)<P.N;$('basket').style.gridTemplateColumns=`repeat(${P.U?P.N:4},1fr)`;
-  $('basket').innerHTML=Array.from({length:16},(_,p)=>p).filter(inPlay).map(p=>`<button class="pc" data-p="${p}" aria-pressed="${sel===p}" ${rem[p]<=0?'disabled':''} aria-label="${CN[p>>2]} ${SN[p&3]}, ${rem[p]} left"><svg viewBox="-26 -26 52 52">${piece(p,46)}</svg><span class="n">${rem[p]>0&&!P.U?rem[p]:''}</span></button>`).join('');
+  $('eraseBtn').setAttribute('aria-pressed',erasing);$('eraseBtn').disabled=$('undoBtn').disabled=!!st.solved;
+  if(!st.solved)$('undoBtn').disabled=!(st.hist&&st.hist.length);$('svg').classList.toggle('erasing',erasing);
+  $('basket').innerHTML=Array.from({length:16},(_,p)=>p).filter(inPlay).map(p=>`<button class="pc" data-p="${p}" aria-pressed="${!erasing&&sel===p}" ${rem[p]<=0?'disabled':''} aria-label="${CN[p>>2]} ${SN[p&3]}, ${rem[p]} left"><svg viewBox="-26 -26 52 52">${piece(p,46)}</svg><span class="n">${rem[p]>0&&!P.U?rem[p]:''}</span></button>`).join('');
   $('peekN').textContent=st.peeks.length?`(${st.peeks.length})`:'';
   const empty=st.board.filter(v=>v<0).length;
-  $('hint').textContent=st.solved?'':empty?`${empty} squares to fill · tap a placed piece to take it back`:(P&&P.clues.some(c=>c.t!=='f'&&status(c)==='bad')?'The box is full, but a clue is broken. Look for red.':'The box is full, but the colour patches don’t match the set beside the board.');
+  $('hint').textContent=st.solved?'':erasing?'Erasing · tap a square to empty it, or pick a piece to place again':empty?`${empty} squares to fill · hold a square for ${tool==='stamp'?'the stamp':'notes'}`:(P&&P.clues.some(c=>c.t!=='f'&&status(c)==='bad')?'The box is full, but a clue is broken. Look for red.':'The box is full, but the colour patches don’t match the set beside the board.');
 }
 // which patches are already finished on the board: a complete same-colour group with no empty square beside it
 function donePatches(){const N=P.N,cols=st.board.map(p=>p>=0?p>>2:-1),comps=patchesOf(cols,N),done={};
@@ -450,13 +511,22 @@ function feelBoard(){const svg=$('svg'),key=P.label,same=feel.key===key,cl=P.clu
   // on the next frame: winning redraws the board more than once in the same tick
   if(same&&st.solved&&!feel.solved&&!st.revealed){requestAnimationFrame(()=>Puzz.sweep([...$('svg').querySelectorAll('.cell')],{stagger:24}));Puzz.thud()}
   feel={key,clues:cl,solved:st.solved}}
+// Undo: a stack of snapshots (pieces and notes) taken before each change. Pinned squares (clue pins and peeks)
+// are always the answer, so undo never takes them back; a peek clears the stack so nothing older can clash with it.
+let erasing=false;
+function snap(){(st.hist=st.hist||[]).push({b:st.board.slice(),n:st.notes.slice()});if(st.hist.length>200)st.hist.shift()}
+function undo(){if(st.solved||!st.hist||!st.hist.length)return;closeWheel();
+  const h=st.hist.pop(),b=Array.isArray(h)?h:h.b;if(h.n)st.notes=h.n.slice();
+  st.board=b.map((v,i)=>P.pinned[i]?P.sol[i]:v);render();persist()}
+function setErasing(on){erasing=on;render()}
 function placeAt(i){
   if(st.solved)return;if(P.pinned[i]){flash(i);return}
   const cur=st.board[i];
-  if(cur===sel){st.board[i]=-1;render();persist();return}
-  if(remaining()[sel]<=0){if(cur>=0){st.board[i]=-1;render();persist()}return}
+  if(erasing){if(cur>=0){snap();st.board[i]=-1;render();persist()}else if(st.notes[i]){snap();st.notes[i]=0;render();persist()}return}
+  if(cur===sel){snap();st.board[i]=-1;render();persist();return}
+  if(remaining()[sel]<=0){if(cur>=0){snap();st.board[i]=-1;render();persist()}return}
   if(!st.started){st.started=true;startTimer()}
-  st.board[i]=sel;st.log.push(i);last=i;if(remaining()[sel]<=0)sel=firstAvail(sel);
+  snap();st.board[i]=sel;st.log.push(i);last=i;if(remaining()[sel]<=0)sel=firstAvail(sel);
   check();render();persist();
 }
 function flash(i){nope=i;render();setTimeout(()=>{nope=-1;render()},380)}
@@ -466,7 +536,7 @@ function peek(){
   const i=cand[Math.floor(Math.random()*cand.length)],p=P.sol[i];
   // free up the right piece if it is sitting somewhere else
   if(remaining()[p]<=0&&st.board[i]!==p){const j=st.board.findIndex((v,k)=>v===p&&!P.pinned[k]);if(j>=0)st.board[j]=-1}
-  st.board[i]=p;P.pinned[i]=true;st.peeks.push(i);last=i;
+  st.board[i]=p;P.pinned[i]=true;st.peeks.push(i);st.hist=[];last=i;
   if(!st.started){st.started=true;startTimer()}
   check();render();persist();
 }
@@ -474,7 +544,7 @@ function check(){if(st.board.some(v=>v<0))return;if(P.clues.some(c=>c.t!=='f'&&s
   const key=ps=>ps.map(p=>p.key).sort().join('|');if(key(patchesOf(st.board.map(p=>p>>2),P.N))!==key(P.patches))return;st.solved=true;stopTimer();showWin()}
 // Reveal: ends the box, shows the answer, doesn't count toward the streak
 function reveal(){if(st.solved)return;if(!confirm('Reveal the finished box? That ends this puzzle'+(mode==='daily'?', and today won\'t count toward your streak.':'.')))return;
-  st.board=P.sol.slice();st.revealed=true;st.solved=true;stopTimer();persist();showWin()}
+  st.board=P.sol.slice();st.revealed=true;erasing=false;st.solved=true;stopTimer();persist();showWin()}
 function shareText(){
   const cnt={};st.log.forEach(i=>cnt[i]=(cnt[i]||0)+1);const pk=new Set(st.peeks),pin=new Set(P.clues.filter(c=>c.t==='f').map(c=>c.i));
   let g='';for(let r=0;r<P.N;r++){for(let c=0;c<P.N;c++){const i=r*P.N+c;g+=pk.has(i)?'🔍':pin.has(i)?'⬜':cnt[i]>1?'🟨':'🟦'}g+='\n'}
@@ -493,11 +563,79 @@ function startTimer(){stopTimer();const t0=Date.now()-st.elapsed*1000;timerInt=s
 function stopTimer(){clearInterval(timerInt);timerInt=null}
 function tick(){$('timer').textContent=fmt(st.elapsed||0)}
 
-$('svg').addEventListener('click',e=>{const g=e.target.closest('[data-i]');if(g)placeAt(+g.dataset.i)});
-$('basket').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b&&!b.disabled){sel=+b.dataset.p;render()}});
+// ---- the wheel: hold a square (or start sliding from it) for colourless shapes (top) and shapeless colours (bottom).
+// Pen writes notes; Stamp places the piece. One slide can pick a shape then a colour. Picking goes by the direction
+// you slide from where you pressed, so a quick flick works and letting go without sliding never picks anything.
+let tool='pen',wheelAt=-1,picks={},hot=null,holdT=null,downCell=-1,down=null,holding=false,eatClick=false;
+const HOLD=140;
+const canWheel=i=>!st.solved&&!P.pinned[i]&&(tool==='stamp'||st.board[i]<0);
+function markOpen(){const g=wheelAt>=0&&$('svg').querySelector(`[data-i="${wheelAt}"]`);if(g)g.classList.add('open')}
+function openWheel(i){wheelAt=i;picks={};hot=null;eatClick=true;
+  const base=$('svg').querySelector(`[data-i="${i}"] .base`),b=$('board').getBoundingClientRect(),r=base.getBoundingClientRect();
+  const k=P.U?P.N:4,R=k===3?74:80,padX=R+28,padY=R+46,span=180/k,stamp=tool==='stamp',m=st.notes[i],p=st.board[i];
+  const x=Math.max(padX,Math.min(b.width-padX,r.left+r.width/2-b.left)),y=Math.max(padY,Math.min(b.height-padY,r.top+r.height/2-b.top));
+  const opts=[];for(let v=0;v<k;v++)opts.push({k:'s',v,a:(-180+span*(v+.5))*Math.PI/180});for(let v=0;v<k;v++)opts.push({k:'c',v,a:span*(k-v-.5)*Math.PI/180});
+  const rad=$('radial');rad.style.left=x+'px';rad.style.top=y+'px';
+  rad.innerHTML=opts.map(o=>{const noted=!!(m>>(o.k==='s'?o.v:o.v+4)&1),on=stamp?p>=0&&(o.k==='s'?(p&3):(p>>2))===o.v:noted;
+    const face=o.k==='s'?`<svg viewBox="-12 -12 24 24">${glyph(o.v,7.5,'ink')}</svg>`:`<span class="swatch c${o.v}" style="background:var(--f${o.v})"></span>`;
+    return `<button class="opt" data-k="${o.k}" data-v="${o.v}" data-a="${o.a}" aria-pressed="${on}" aria-label="${o.k==='s'?SN[o.v]:CN[o.v]}" style="--x:${(R*Math.cos(o.a)).toFixed(1)}px;--y:${(R*Math.sin(o.a)).toFixed(1)}px">${face}${stamp&&noted?'<span class="nd"></span>':''}</button>`}).join('')
+    +`<button class="opt mid" data-k="x" aria-label="${stamp?'Lift the piece off':'Clear notes'}" style="--x:0px;--y:0px"></button>`
+    +`<span class="lab" style="left:0;top:${-R-36}px">shape</span><span class="lab" style="left:0;top:${R+36}px">colour</span>`;
+  midFace();rad.classList.add('on');$('scrim').classList.add('on');markOpen();try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(8)}catch(e){}}
+function closeWheel(){if(wheelAt<0)return;const g=$('svg').querySelector('.cell.open');if(g)g.classList.remove('open');
+  wheelAt=-1;picks={};hot=null;holding=false;$('radial').classList.remove('on');$('radial').innerHTML='';$('scrim').classList.remove('on')}
+// the middle button: pen = clear the notes; stamp = a live preview of the piece being built (tap it to lift the piece off)
+function midFace(){const mid=$('radial').querySelector('.mid');if(!mid)return;
+  if(tool!=='stamp'){mid.innerHTML='<svg viewBox="-8 -8 16 16"><path class="ink" d="M-5,-5L5,5M5,-5L-5,5"/></svg>';return}
+  const s=picks.s?+picks.s.dataset.v:-1,c=picks.c?+picks.c.dataset.v:-1;
+  mid.innerHTML=`<svg viewBox="-26 -26 52 52"><rect x="-22" y="-22" width="44" height="44" rx="8" ${c>=0?`class="c${c}"`:'fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"'}/>${s>=0?glyph(s,11,c>=0?'gly':'ink'):''}</svg>`}
+function pickOver(o){if(!o)return;const k=o.dataset.k;if(picks[k]===o)return;picks[k]&&picks[k].classList.remove('picked');picks[k]=o;o.classList.add('picked');midFace()}
+function optAt(x,y){if(wheelAt<0||!down)return null;const dx=x-down.x,dy=y-down.y;if(Math.hypot(dx,dy)<24)return null;
+  const a=Math.atan2(dy,dx);let best=null,bd=9;
+  $('radial').querySelectorAll('.opt:not(.mid)').forEach(o=>{const d=Math.abs(Math.atan2(Math.sin(a-o.dataset.a),Math.cos(a-o.dataset.a)));if(d<bd){bd=d;best=o}});return best}
+function toggleNotes(i,list){if(!list.length)return;snap();list.forEach(o=>{st.notes[i]^=1<<(+o.dataset.v+(o.dataset.k==='c'?4:0))});render();persist()}
+function stampAt(i,p){
+  if(st.board[i]===p)return;
+  if(remaining()[p]<=0){const j=st.board.findIndex((v,k)=>v===p&&!P.pinned[k]&&k!==i);if(j<0){flash(i);return}snap();st.board[j]=-1}   // that piece moves here
+  else snap();
+  if(!st.started){st.started=true;startTimer()}
+  st.board[i]=p;st.log.push(i);last=i;erasing=false;if(remaining()[sel]<=0)sel=firstAvail(sel);check();render();persist()}
+function stampPicks(){const i=wheelAt,p=+picks.c.dataset.v*4+ +picks.s.dataset.v;closeWheel();stampAt(i,p)}
+function tapOpt(o){const i=wheelAt,k=o.dataset.k;
+  if(tool==='stamp'){
+    if(k==='x'){closeWheel();if(st.board[i]>=0){snap();st.board[i]=-1;render();persist()}return}
+    pickOver(o);if(picks.s&&picks.c)stampPicks();return}
+  if(k==='x'){closeWheel();if(st.notes[i]){snap();st.notes[i]=0;render();persist()}return}
+  toggleNotes(i,[o]);o.setAttribute('aria-pressed',o.getAttribute('aria-pressed')!=='true')}
+function openNow(i){clearTimeout(holdT);holding=true;openWheel(i)}
+function setTool(t){tool=t;closeWheel();$('toolSw').setAttribute('aria-checked',t==='stamp');render()}
+$('toolSw').onclick=()=>setTool(tool==='pen'?'stamp':'pen');
+$('board').addEventListener('contextmenu',e=>{e.preventDefault();const g=e.target.closest('.cell');
+  if(g&&canWheel(+g.dataset.i)){clearTimeout(holdT);down=null;closeWheel();openWheel(+g.dataset.i)}});
+$('board').addEventListener('pointerdown',e=>{if(e.button===2)return;
+  const o=e.target.closest('.radial .opt');if(o){eatClick=true;tapOpt(o);return}   // wheel open: tap marks one by one
+  if(wheelAt>=0){eatClick=true;closeWheel();return}                                   // tap outside closes it
+  eatClick=false;const g=e.target.closest('.cell');if(!g)return;const i=+g.dataset.i;if(!canWheel(i))return;
+  downCell=i;down={x:e.clientX,y:e.clientY};holdT=setTimeout(()=>openNow(i),HOLD)});
+addEventListener('pointermove',e=>{
+  if(!holding){if(downCell>=0&&wheelAt<0&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8)openNow(downCell);if(!holding)return}   // the move that opens it can pick too
+  const o=optAt(e.clientX,e.clientY);if(o!==hot){hot&&hot.classList.remove('hot');hot=o;hot&&hot.classList.add('hot')}pickOver(o)});
+addEventListener('pointerup',e=>{clearTimeout(holdT);const was=downCell;downCell=-1;if(!holding)return;
+  holding=false;pickOver(optAt(e.clientX,e.clientY));hot&&hot.classList.remove('hot');hot=null;
+  if(tool==='stamp'){if(picks.s&&picks.c)stampPicks();return}   // with only one picked the wheel waits for a tap on the other
+  const got=[picks.s,picks.c].filter(Boolean);if(got.length){closeWheel();toggleNotes(was,got)}});
+addEventListener('pointercancel',()=>{clearTimeout(holdT);downCell=-1;holding=false});
+addEventListener('keydown',e=>{if(e.key==='Escape')closeWheel()});
+document.addEventListener('pointerdown',e=>{if(wheelAt>=0&&!e.target.closest('#board'))closeWheel()},true);   // a tap anywhere else closes it
+$('svg').addEventListener('click',e=>{if(eatClick){eatClick=false;return}const g=e.target.closest('[data-i]');if(g)placeAt(+g.dataset.i)});
+$('basket').addEventListener('click',e=>{const b=e.target.closest('[data-p]');if(b&&!b.disabled){sel=+b.dataset.p;erasing=false;render()}});
+$('eraseBtn').onclick=()=>setErasing(!erasing);
+$('undoBtn').onclick=undo;
+document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
 $('peekBtn').onclick=peek;
 $('revealBtn').onclick=reveal;
-$('resetBtn').onclick=()=>{if(st.solved)return;st.board=st.board.map((v,i)=>P.pinned[i]?v:-1);render();persist()};
+$('resetBtn').onclick=()=>{if(st.solved||!st.board.some((v,i)=>v>=0&&!P.pinned[i])&&!st.notes.some(Boolean))return;closeWheel();snap();
+  st.board=st.board.map((v,i)=>P.pinned[i]?v:-1);st.notes=st.notes.map(()=>0);render();persist()};
 $('tDaily').onclick=()=>{stopTimer();load('daily');if(st.started&&!st.solved)startTimer()};
 $('tEndless').onclick=()=>{stopTimer();load('endless')};
 $('newBtn').onclick=()=>{stopTimer();load('endless')};
@@ -508,6 +646,7 @@ $('r2').innerHTML=[[0,0],[1,0],[1,1]].map(([r,c])=>`<rect x="${c*15-15+.5}" y="$
 $('r3').innerHTML=`<rect x="-20" y="-16" width="40" height="36" class="cage"/><g class="tag" transform="translate(-18,-22)"><rect width="32" height="15" rx="7.5"/><g transform="translate(9.5,7.5)">${glyph(1,4.3,'ink')}</g><g transform="translate(22.5,7.5)">${glyph(0,4.3,'ink')}</g></g>`;
 $('r4').innerHTML=`<g class="cnt" transform="translate(-17,0)"><rect x="0" y="-11" width="34" height="22" rx="11"/><g transform="translate(11,0)">${glyph(2,5.2,'ink')}</g><text x="25" y="0.5">2</text></g>`;
 $('r7').innerHTML=fragSVG({cells:[{r:0,c:0,s:1},{r:1,c:1,s:3,col:1}]},'').replace(/<span[^>]*>|<\/span>/g,'').replace(/<svg[^>]*>/,'<g transform="translate(-24,-24)">').replace('</svg>','</g>');
+$('r8').innerHTML=`<circle r="19" fill="none" stroke="var(--line)" stroke-width="1.2" stroke-dasharray="3 3"/><circle cy="-15" r="7.5" class="pin"/><g transform="translate(0,-15)">${glyph(2,3.6,'ink')}</g><circle cy="15" r="7.5" class="pin"/><circle cy="15" r="4.2" class="c1"/><rect x="-6" y="-6" width="12" height="12" rx="2.5" class="c1"/><g>${glyph(2,3,'gly')}</g>`;
 $('r6').innerHTML=piece(9,40)+`<circle class="pin" cx="13" cy="-13" r="4"/>`;
 
 (function boot(){const h=(location.hash||'').slice(1),day=/^d(\d{4}-\d{2}-\d{2})$/.exec(h);
