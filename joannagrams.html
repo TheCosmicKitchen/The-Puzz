@@ -171,7 +171,7 @@ details p{margin:8px 0 0;max-width:62ch}
 <script src="typeset-words.js?v=4cb3d273"></script>
 <script src="puzz-core.js?v=42c25c62"></script>
 <script src="streak.js?v=b0e29316"></script>
-<script src="stats.js?v=ad9d924d"></script>
+<script src="stats.js?v=82afe760"></script>
 <script src="blankets.js?v=44a99cce"></script>
 <script src="joannagrams-art/art.js?v=49334e98"></script>
 <script src="joannagrams-art/loader.js?v=0097c800"></script>
@@ -455,17 +455,21 @@ function ring(){
 let toastT;
 function toast(msg,kind=''){const t=$('toast');t.textContent=msg;t.className='toast '+kind;clearTimeout(toastT);if(msg)toastT=setTimeout(()=>{t.textContent='';t.className='toast'},2200)}
 
+// how this skein is being played, for the look back (stats.js): a tally kept in the save, and a row per word tried
+const skeinId=()=>G.code||G.iso;
+function bump(k){const c=st.c=st.c||{};if(!c.t0){c.t0=Date.now();if(window.PuzzStats)PuzzStats.start('jg',{mode,id:skeinId(),len:G.root.length})}c[k]=(c[k]||0)+1}
+function tried(w,r){bump(r);if(window.PuzzStats)PuzzStats.event('jg','word',{mode,id:skeinId(),w,r,star:w.length===G.root.length&&r==='found'?1:0})}
 function submit(){
   if(st.done)return;
   const w=chain.map(i=>letters[i]).join('');chain=[];
   if(w.length<3){render();return}
-  if(st.found.includes(w)||st.bonus.includes(w)){toast(`Already stitched ${w.toUpperCase()}`);render();return}
-  if(G.answers.includes(w)){st.found.push(w);G.justFound=w;
+  if(st.found.includes(w)||st.bonus.includes(w)){tried(w,'again');persist();toast(`Already stitched ${w.toUpperCase()}`);render();return}
+  if(G.answers.includes(w)){st.found.push(w);G.justFound=w;tried(w,'found');if(w.length===G.root.length&&st.c.star==null)st.c.star=st.found.length;
     toast(w.length===G.root.length?`★ ${w.toUpperCase()}: the pattern word!`:`+1 cluster · ${w.toUpperCase()}`,'good');
     if(st.found.length===G.answers.length){st.done=true;const pc=mode==='daily'&&pieceFor(G.iso);if(pc)justDone=G.iso;persist();render();showWin();
       toast(pc?`Square finished! You uncovered ${pc} in this week's picture.`:'Square finished!','good');return}}
-  else if(VALID.has(w)){st.bonus.push(w);G.justBonus=true;toast(`Bonus stitch · ${w.toUpperCase()}`,'good')}
-  else toast(`${w.toUpperCase()} isn't in the pattern book`,'bad');
+  else if(VALID.has(w)){st.bonus.push(w);G.justBonus=true;tried(w,'bonus');toast(`Bonus stitch · ${w.toUpperCase()}`,'good')}
+  else{tried(w,'miss');toast(`${w.toUpperCase()} isn't in the pattern book`,'bad')}
   persist();render();
 }
 function pull(){
@@ -474,9 +478,9 @@ function pull(){
   if(!left.length){toast('Every word already has all but one letter showing');return}
   // shortest unfinished word with the fewest letters showing
   left.sort((a,b)=>(st.hints[a]||0)-(st.hints[b]||0)||a.length-b.length);
-  const w=left[0];st.hints[w]=(st.hints[w]||0)+1;st.pulled++;toast('Revealed a letter');persist();render();
+  const w=left[0];st.hints[w]=(st.hints[w]||0)+1;st.pulled++;bump('hint');toast('Revealed a letter');persist();render();
 }
-function shuffle(){const sel=chain.map(i=>letters[i]);chain=[];for(let i=letters.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[letters[i],letters[j]]=[letters[j],letters[i]]}render()}
+function shuffle(){bump('shuffle');const sel=chain.map(i=>letters[i]);chain=[];for(let i=letters.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[letters[i],letters[j]]=[letters[j],letters[i]]}render()}
 const fmtShare=()=>{
   const groups={};G.answers.forEach(w=>(groups[w.length]=groups[w.length]||[]).push(w));
   const rows=Object.keys(groups).map(Number).sort((a,b)=>a-b).map(L=>`${L===G.root.length?'★':L} `+groups[L].map(w=>st.found.includes(w)?(st.hints[w]?'🟨':'🟪'):'⬜').join(''));
@@ -493,7 +497,7 @@ function showWin(){if(mode==="daily"&&!st.revealed&&window.Kitchen)Kitchen.mark(
   $('copyBtn').onclick=e=>{const b=e.currentTarget,ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy result',1500)},fb=()=>{const r=document.createRange();r.selectNodeContents($('shareTxt'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected · copy it'};
     try{navigator.clipboard.writeText(fmtShare()).then(ok,fb)}catch(err){fb()}};
   if($('nextBtn'))$('nextBtn').onclick=()=>load('endless');
-  if(window.PuzzStats)PuzzStats.finish('jg',fmtShare(),{mode,revealed:st.revealed?1:0,words:st.found.length,square:st.done?1:0});
+  if(window.PuzzStats)PuzzStats.finish('jg',fmtShare(),{mode,id:skeinId(),revealed:st.revealed?1:0,words:st.found.length,of:G.answers.length,bonus:st.bonus.length,hints:st.pulled||0,len:G.root.length,square:st.done?1:0,c:st.c||{}});
   if(mode==="daily"&&!st.revealed&&window.PuzzStats&&G.iso===PuzzStats.DAY)PuzzStats.solve('jg',{meta:{words:st.found.length,square:st.done?1:0}},w)}
 
 // ---- ring input: drag across balls, or tap ----

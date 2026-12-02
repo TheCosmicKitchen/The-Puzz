@@ -5,8 +5,9 @@
 //           little per-game `meta` ({ steps: 4 }, { peeks: 1 }...). Finish screens and the home page read it.
 //   days:   which Puzz dailies were finished on each day, copied from the streak cookie (which only keeps 42
 //           days) so the history isn't lost, plus { day: 'best', puzz } for the best streak it has seen.
-//   log:    everything else, for a year-end look back: a row per page visit, and a row per finish in any
-//           mode (daily, endless, revealed, given up) with that game's details.
+//   log:    everything else, for a year-end look back: a row per page visit; a row when a puzzle is started
+//           and when it's finished, in any mode (daily, endless, revealed, given up), with that game's
+//           details; and small per-game events (each word tried in Joannagrams).
 (function () {
   const d = new Date(), DAY = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   let db;
@@ -67,11 +68,23 @@
   // Any finish, in any mode, for the look back. `text` is the game's share text: it names the puzzle and the
   // result, so a finished game shown again after a reload isn't counted twice. `info` is { mode, ... }.
   async function finish(game, text, info = {}) {
-    const key = `f:${game}:${info.mode || ''}:${text || ''}`;
+    const key = `f:${game}:${info.mode || ''}:${info.id || ''}:${text || ''}`;
     try {
       const had = await run('readonly', s => s.get(key), 'log');
       if (!had) await run('readwrite', s => s.put(Object.assign({ key, kind: 'finish', game, day: DAY, at: Date.now() }, info)), 'log');
     } catch (e) {}
+  }
+  // A puzzle started: the first move on it. `info` is { mode, id }; once per puzzle, so endless puzzles
+  // started but never finished show up too.
+  function start(game, info = {}) {
+    const key = `s:${game}:${info.mode || ''}:${info.id || ''}`;
+    run('readonly', s => s.get(key), 'log').then(had => had ||
+      run('readwrite', s => s.put(Object.assign({ key, kind: 'start', game, day: DAY, at: Date.now() }, info)), 'log')).catch(() => {});
+  }
+  // Anything else worth counting: { mode, ... } plus whatever the game passes.
+  function event(game, kind, data = {}) {
+    const at = Date.now();
+    run('readwrite', s => s.put(Object.assign({ key: `e:${at}:${Math.random().toString(36).slice(2, 7)}`, kind, game, day: DAY, at }, data)), 'log').catch(() => {});
   }
   const PUZZ = ['hex', 'sb', 'jg', 'ws', 'hk', 'cl', 'st', 'sm', 'ta', 'la', 'ts', 'cf'];
   const ymd = t => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
@@ -105,5 +118,5 @@
 
   const days = () => run('readonly', s => s.getAll(), 'days').catch(() => []);
   const log = () => run('readonly', s => s.getAll(), 'log').catch(() => []);
-  window.PuzzStats = { solve, all, summary, line, DAY, finish, days, log };
+  window.PuzzStats = { solve, all, summary, line, DAY, finish, start, event, days, log };
 })();
