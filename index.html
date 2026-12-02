@@ -102,7 +102,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:8px}
         <rect x="12" y="-20" width="12" height="12" rx="2" fill="var(--f2)"/>
         <path d="M2,26 Q14,10 26,22" fill="none" stroke="var(--f3)" stroke-width="4" stroke-linecap="round"/>
       </svg>
-      <div><h2>Joannagrams</h2><p>Chain yarn-ball letters into words and unpick the day's hidden word.</p></div>
+      <div><h2>Joannagrams</h2><p>Chain yarn-ball letters into words and find every hidden word to finish the granny square.</p></div>
       <span class="pill" id="s-jg">Today</span>
     </a>
     <a class="card" href="whistlestop.html">
@@ -178,7 +178,7 @@ const t=new Date();document.getElementById('date').textContent=t.toLocaleDateStr
 const iso=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
 [['hexstitch-daily-v2','s-hex'],['shadowbox-daily-v3','s-sb'],['joannagrams-daily','s-jg'],['whistlestop-daily-v4','s-ws']].forEach(([k,id])=>{const s=get(k),el=document.getElementById(id);
-  if(s&&s.iso===iso){if(s.st.revealed){el.textContent='Revealed'}else if(s.st.solved||s.st.metaDone){el.textContent='Solved';el.classList.add('done')}else if(s.st.started||(s.st.found&&s.st.found.length))el.textContent='In progress'}});
+  if(s&&s.iso===iso){if(s.st.revealed){el.textContent='Revealed'}else if(s.st.solved||s.st.metaDone||(k==='joannagrams-daily'&&s.st.done)){el.textContent='Solved';el.classList.add('done')}else if(s.st.started||(s.st.found&&s.st.found.length))el.textContent='In progress'}});
 {const j=get('whistlestop-journey'),el=document.getElementById('s-ws');const n=j&&j.solved?Object.keys(j.solved).length:0;
   if(n<40&&el&&el.textContent==='Today'){el.textContent=n?`Journey ${n}/40`:'Start the journey'}}
 [['typeset-daily','s-ts'],['strike-daily','s-st'],['tally-daily','s-ta'],['numberweave-daily','s-nw'],['clefdle-daily','s-cf']].forEach(([k,id])=>{const s=get(k),el=document.getElementById(id);
@@ -192,10 +192,10 @@ const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return nul
 // three weeks of days. Each save counts as finished by the same test as its pill above.
 if(window.Kitchen){
   [['hexstitch-daily-v2','hex'],['shadowbox-daily-v3','sb'],['joannagrams-daily','jg'],['whistlestop-daily-v4','ws']].forEach(([k,g])=>{const s=get(k);
-    if(s&&s.st&&s.iso&&!s.st.revealed&&(s.st.solved||s.st.metaDone))Kitchen.mark(g,s.iso)});
+    if(s&&s.st&&s.iso&&!s.st.revealed&&(s.st.solved||s.st.metaDone||(g==='jg'&&s.st.done)))Kitchen.mark(g,s.iso)});
   [['typeset-daily','ts'],['strike-daily','st'],['tally-daily','ta'],['clefdle-daily','cf']].forEach(([k,g])=>{const s=get(k);
     if(s&&s.st&&s.iso&&s.st.done)Kitchen.mark(g,s.iso)});
-  Object.entries(get('joannagrams-days')||{}).forEach(([d,s])=>{if(s&&s.metaDone&&!s.revealed)Kitchen.mark('jg',d)});
+  Object.entries(get('joannagrams-days')||{}).forEach(([d,s])=>{if(s&&(s.metaDone||s.done)&&!s.revealed)Kitchen.mark('jg',d)});
   const S=Kitchen.streak('puzz'),W=Kitchen.week('puzz'),cols=['--f0','--f1','--f2','--f3'];
   const hex=(d,i)=>{const p='17,2 32,10.5 32,27.5 17,36 2,27.5 2,10.5';
     if(d.done)return`<svg viewBox="0 0 34 38" aria-hidden="true"><polygon points="${p}" fill="var(${cols[i%4]})"/><path d="M11,19 l4,4 l8,-8" stroke="#fff" stroke-width="2.6" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
