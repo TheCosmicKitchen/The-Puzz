@@ -69,12 +69,15 @@ h1 span{color:var(--f1)}
 .cnt.done{opacity:.45}
 .pin{fill:var(--surface);stroke:var(--ink);stroke-width:1.4}
 .nope .base{stroke:var(--bad);stroke-width:3}
+/* a piece you tried to stamp again, already on the board: it shakes (CSS translate, so the cell's own transform stays) */
+.shake{animation:shake .44s ease-in-out}.shake .base{stroke:var(--bad);stroke-width:3}
+@keyframes shake{0%,100%{translate:0 0}15%{translate:-5px 0}30%{translate:5px 0}45%{translate:-4px 0}60%{translate:4px 0}75%{translate:-2px 0}90%{translate:2px 0}}
 @media (prefers-reduced-motion:no-preference){.pop{animation:pop .22s ease-out;transform-box:fill-box;transform-origin:center}@keyframes pop{0%{transform:scale(.7)}55%{transform:scale(1.1)}80%{transform:scale(.97)}100%{transform:scale(1)}}}
 .patchbox{background:var(--surface);border-radius:18px;padding:10px 14px;display:flex;flex-direction:column;gap:8px}
 .ph{font:600 12px var(--display);letter-spacing:.1em;text-transform:uppercase;color:var(--muted)}
 .patches{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:flex-start}
 .patch{display:inline-flex;padding:4px;border-radius:8px;border:1.5px solid transparent;position:relative}
-.patch.ok{opacity:.35;border-color:var(--ok)}
+.patch.ok{opacity:.4;filter:grayscale(1)}
 /* patches and fragments side by side, so the clues take one short strip above the board */
 .patchbox{flex-direction:row;align-items:flex-start;gap:12px;padding:8px 12px}
 #patchBox,#fragBox{display:flex;flex-direction:column;gap:6px;min-width:0}
@@ -91,7 +94,7 @@ h1 span{color:var(--f1)}
   .play{padding:8px}
 }
 .frag{display:inline-flex;padding:5px;border-radius:9px;border:1.5px solid var(--felt);background:var(--bg)}
-.frag.ok{opacity:.35;border-color:var(--ok)}.frag.bad{border-color:var(--bad);border-width:2.5px}
+.frag.ok{opacity:.4;filter:grayscale(1)}.frag.bad{border-color:var(--bad);border-width:2.5px}
 .fe{fill:none;stroke:var(--line);stroke-width:1.2;stroke-dasharray:2 3}
 .fn{fill:none;stroke:var(--ink);stroke-width:1.4}
 .win{background:var(--surface);border-radius:18px;padding:16px;display:flex;flex-direction:column;gap:10px;border:2px solid var(--ok)}
@@ -474,7 +477,7 @@ function render(){
   const G=42,W=N*Z+G,H=N*Z+G;
   let s='';const xy=i=>[(i%N)*Z,Math.floor(i/N)*Z];
   for(let i=0;i<P.n;i++){const[x,y]=xy(i),v=st.board[i];
-    s+=`<g class="cell ${nope===i?'nope':''}" data-i="${i}" transform="translate(${x+Z/2},${y+Z/2})" role="button" aria-label="Row ${Math.floor(i/N)+1}, column ${i%N+1}: ${v>=0?CN[v>>2]+' '+SN[v&3]:'empty'}">`;
+    s+=`<g class="cell ${nope===i?'nope':''}${shook.includes(i)?' shake':''}" data-i="${i}" transform="translate(${x+Z/2},${y+Z/2})" role="button" aria-label="Row ${Math.floor(i/N)+1}, column ${i%N+1}: ${v>=0?CN[v>>2]+' '+SN[v&3]:'empty'}">`;
     s+=`<rect class="base" x="${-Z/2+1}" y="${-Z/2+1}" width="${Z-2}" height="${Z-2}" rx="4"/>`;
     if(v>=0)s+=`<g class="${last===i?'pop':''}">${piece(v)}</g>`;
     else if(st.notes[i])s+=notesSVG(st.notes[i]);
@@ -511,15 +514,16 @@ function render(){
   const empty=st.board.filter(v=>v<0).length;
   $('hint').textContent=st.solved?'':erasing?'Erasing · tap a square to empty it, or tap Erase again to stop':empty?`${empty} squares to fill · tap a square to ${tool==='stamp'?'stamp a piece':'write notes'}`:(P&&P.clues.some(c=>c.t!=='f'&&status(c)==='bad')?'The box is full, but a clue is broken. Look for red.':'The box is full, but the colour patches don’t match the set beside the board.');
 }
-// which patches are already finished on the board: a complete same-colour group with no empty square beside it
-function donePatches(){const N=P.N,cols=st.board.map(p=>p>=0?p>>2:-1),comps=patchesOf(cols,N),done={};
-  comps.forEach(c=>{const closed=c.cells.every(i=>nbOf(i,N).every(j=>cols[j]>=0));if(closed)done[c.key]=(done[c.key]||0)+1});return done}
+// which patches the board shows right now: any same-colour group of that exact shape, whether or not it's
+// right yet (an empty square beside it may still grow it). It greys out while it's there, and comes back if it's broken.
+function donePatches(){const cols=st.board.map(p=>p>=0?p>>2:-1),done={};
+  patchesOf(cols,P.N).forEach(c=>{done[c.key]=(done[c.key]||0)+1});return done}
 function patchPanel(){const done=donePatches(),used={};
   const order=P.patches.slice().sort((a,b)=>a.color-b.color||b.shape.length-a.shape.length);
   $('patches').innerHTML=order.map(pt=>{const u=used[pt.key]=(used[pt.key]||0)+1,ok=u<=(done[pt.key]||0);
     const h=Math.max(...pt.shape.map(o=>o[0]))+1,w=Math.max(...pt.shape.map(o=>o[1]))+1,z=13;
     return `<span class="patch ${ok?'ok':''}" title="${pt.shape.length} ${CN[pt.color]}"><svg viewBox="-1 -1 ${w*z+2} ${h*z+2}" width="${w*z+2}" height="${h*z+2}">${pt.shape.map(([r,c])=>`<rect x="${c*z+.5}" y="${r*z+.5}" width="${z-1}" height="${z-1}" rx="2.5" class="c${pt.color}"/>`).join('')}</svg></span>`}).join('');
-  const n=Object.values(done).reduce((a,b)=>a+b,0);$('patchHead').textContent=`Patches · ${Math.min(n,P.patches.length)}/${P.patches.length}`;
+  const n=$('patches').querySelectorAll('.patch.ok').length;$('patchHead').textContent=`Patches · ${n}/${P.patches.length}`;
   const fr=P.clues.filter(c=>c.t==='r');$('fragBox').hidden=!fr.length;
   $('fragHead').textContent=`Fragments · ${fr.filter(c=>status(c)==='ok').length}/${fr.length}`;
   $('frags').innerHTML=fr.map(c=>fragSVG(c,status(c))).join('')}
@@ -557,6 +561,9 @@ function placeAt(i){
   down=null;openWheel(i);   // one tap opens the wheel and it stays open for taps
 }
 function flash(i){nope=i;render();setTimeout(()=>{nope=-1;render()},380)}
+let shook=[],shakeT=null;
+function shakeAt(cells){clearTimeout(shakeT);shook=cells;render();try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate([12,40,12])}catch(e){}
+  shakeT=setTimeout(()=>{shook=[];render()},480)}
 function peek(){
   if(st.solved)return;
   const cand=[...Array(P.n).keys()].filter(i=>!P.pinned[i]&&st.board[i]!==P.sol[i]);if(!cand.length)return;
@@ -654,8 +661,8 @@ function yarnDraw(){const y=$('yarn');if(!y)return;const b=$('board').getBoundin
 function toggleNotes(i,list){if(!list.length)return;snap();list.forEach(o=>{st.notes[i]^=1<<(+o.dataset.v+(o.dataset.k==='c'?4:0))});render();persist()}
 function stampAt(i,p){
   if(st.board[i]===p)return;
-  if(remaining()[p]<=0){const j=st.board.findIndex((v,k)=>v===p&&!P.pinned[k]&&k!==i);if(j<0){flash(i);return}snap();st.board[j]=-1}   // that piece moves here
-  else snap();
+  if(remaining()[p]<=0){closeWheel();shakeAt(st.board.flatMap((v,k)=>v===p?[k]:[]));return}   // already on the board: leave it, and shake it so it's easy to find
+  snap();
   if(!st.started){st.started=true;startTimer()}
   st.board[i]=p;st.log.push(i);last=i;erasing=false;check();render();persist()}
 function stampPicks(){const i=wheelAt,p=+picks.c.dataset.v*4+ +picks.s.dataset.v;closeWheel();stampAt(i,p)}
