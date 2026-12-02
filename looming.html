@@ -65,21 +65,21 @@ nav.tabs .dot{position:absolute;top:6px;right:10px;width:9px;height:9px;border-r
 
 /* ---- Workshop scene ---- */
 .scene{position:relative;height:170px;border-radius:22px;background:linear-gradient(#FBF1E1,#F1E0C6);overflow:hidden}
-.floor{position:relative;height:160px;border-radius:22px;background:linear-gradient(#F1E0C6,#EAD2B2);box-shadow:inset 0 -10px 0 #DDBE97;overflow:hidden}
+.floor{position:relative;height:240px;border-radius:22px;background:linear-gradient(#F1E0C6,#EAD2B2);box-shadow:inset 0 -10px 0 #DDBE97;overflow:hidden}
 .floor .crowd{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .floor .el{position:absolute;z-index:2}
 .scene svg.bg{position:absolute;inset:0;width:100%;height:100%}
 .scene .el{position:absolute;z-index:2}
 .scene canvas.crowd{position:absolute;inset:0;width:100%;height:100%;z-index:1;pointer-events:none}
 .more{position:absolute;z-index:2;right:10px;top:10px;font:700 11px var(--display);background:#fff;border-radius:999px;padding:1px 8px;box-shadow:0 2px 0 var(--shadow)}
-.spin{animation:spin calc(4s * var(--spd)) linear infinite;transform-box:fill-box;transform-origin:center}
-.spinr{animation:spin calc(3s * var(--spd)) linear infinite reverse;transform-box:fill-box;transform-origin:center}
+.spin{animation:spin calc(4s * var(--spd) * var(--ks,1)) linear infinite;transform-box:fill-box;transform-origin:center}
+.spinr{animation:spin calc(3s * var(--spd) * var(--ks,1)) linear infinite reverse;transform-box:fill-box;transform-origin:center}
 .hop{animation:hop calc(1s * var(--spd)) ease-in-out infinite}
 .wob{animation:wob calc(1.4s * var(--spd)) ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
 .orbit{animation:orbit calc(8s * var(--spd)) linear infinite;transform-box:view-box;transform-origin:180px 150px}
 .streak{animation:streak calc(5s * var(--spd)) linear infinite}
 .beltrow{animation:belt calc(5s * var(--spd)) linear infinite}
-.flow{animation:flow calc(.8s * var(--spd)) linear infinite}
+.flow{animation:flow calc(.8s * var(--spd) * var(--ks,1)) linear infinite}
 .badge{font:700 10px var(--display);letter-spacing:.06em;fill:var(--muted)}
 @keyframes bob{50%{transform:translateY(-3px)}}
 @keyframes hook{0%,100%{transform:rotate(-18deg)}50%{transform:rotate(22deg)}}
@@ -121,6 +121,16 @@ nav.tabs .dot{position:absolute;top:6px;right:10px;width:9px;height:9px;border-r
 .card.lucky-on{box-shadow:0 0 0 3px var(--gold),0 0 24px rgba(255,214,107,.8)}
 .scene.lucky-on{box-shadow:0 0 0 3px var(--gold)}
 .purse .n.lucky-on{color:var(--gold)}
+/* buying something: a cheer card over the ring, a burst of yarn confetti from what you tapped, and the thing itself reacts */
+.cheer{position:absolute;left:50%;top:38%;transform:translate(-50%,-50%);z-index:6;pointer-events:none;background:var(--ink);color:#F4EBD9;border-radius:18px;padding:10px 18px;text-align:center;box-shadow:0 10px 30px rgba(75,58,46,.35);animation:cheer 2.2s ease forwards;min-width:220px;max-width:88%}
+.cheer b{display:block;font:700 22px/1.15 var(--display);color:#FFD66B}
+.cheer span{display:block;font:600 14px/1.3 var(--display);margin-top:3px}
+@keyframes cheer{0%{opacity:0;transform:translate(-50%,-30%) scale(.6)}12%{opacity:1;transform:translate(-50%,-50%) scale(1.08)}20%{transform:translate(-50%,-50%) scale(1)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-62%)}}
+.spark{position:fixed;width:10px;height:10px;border-radius:3px;pointer-events:none;z-index:8;animation:spark .9s cubic-bezier(.2,.7,.4,1) forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) rotate(260deg) scale(.3);opacity:0}}
+.puff .ball image{animation:puff .9s ease;transform-box:fill-box;transform-origin:center}
+@keyframes puff{35%{transform:scale(1.32)}60%{transform:scale(.94)}}
+.boostk{filter:drop-shadow(0 0 5px #FFD66B) drop-shadow(0 0 2px #E0A92A)}
 /* a "+yarn" pop over the ring when a word lands */
 .pop{position:absolute;left:50%;top:44%;transform:translate(-50%,-50%);font:700 26px var(--display);color:var(--yarn);pointer-events:none;animation:popup 1.1s ease-out forwards;text-shadow:0 2px 0 #fff}
 .pop.gold{color:#C98A12}
@@ -146,7 +156,7 @@ nav.tabs .dot{position:absolute;top:6px;right:10px;width:9px;height:9px;border-r
 details.rules{background:var(--paper);border-radius:16px;padding:10px 14px;box-shadow:0 2px 0 var(--shadow)}
 details.rules summary{font:700 15px var(--display);cursor:pointer}
 details.rules p{margin:8px 0 0}
-@media (prefers-reduced-motion:reduce){.pop,.btn.ready,.spin,.spinr,.hop,.wob,.orbit,.streak,.beltrow,.flow,.lucky,.monster .body,.monster.munch{animation:none}}
+@media (prefers-reduced-motion:reduce){.cheer,.spark,.puff .ball image,.pop,.btn.ready,.spin,.spinr,.hop,.wob,.orbit,.streak,.beltrow,.flow,.lucky,.monster .body,.monster.munch{animation:none}}
 </style>
 <link rel="stylesheet" href="puzz-feel.css?v=afefd904">
 <script src="puzz-feel.js?v=c51d13d4"></script>
@@ -267,6 +277,7 @@ const buffMult=()=>Date.now()<S.buffUntil?7:1;
 const helperRate=h=>h.rate*Math.pow(2,h.ups.filter((_,k)=>S.ups[h.id+k]).length)*dreadMult();
 const baseRate=()=>HELPERS.reduce((t,h)=>t+own(h.id)*helperRate(h),0);
 const rate=()=>baseRate()*buffMult();
+const kSpd=id=>{const h=HELPERS.find(x=>x.id===id);return 1+0.5*h.ups.filter((_,k)=>S.ups[id+k]).length};   // how lively a kind looks: +50% per x2 bought
 const unlocked=i=>i===0||!!S.pat[HELPERS[i].id];        // a kind's pattern is owned: finished skeins crochet it
 const wordYarn=len=>len*(len-1)/2*Math.pow(1.5,S.plump)*dreadMult()*buffMult()+rate()*len;   // + 1 second of the workshop per letter
 function save(){S.last=Date.now();store.set(KEY,S)}
@@ -325,7 +336,7 @@ function drawHalo(){const g=$('halo');if(!g||!S.skein)return;const n=S.skein.let
   let lo=-R-36,hi=R+36;picks.forEach((_,i)=>{const y=Math.sin(-Math.PI/2+(i+.5)*2*Math.PI/n)*(R+56);lo=Math.min(lo,y-33);hi=Math.max(hi,y+33)});
   const ext=R+90;$('ring').setAttribute('viewBox',`${-ext} ${lo.toFixed(0)} ${2*ext} ${(hi-lo).toFixed(0)}`);
   g.innerHTML=h}
-function tapBubble(id){const u=upgradesOpen().find(x=>x.id===id);if(!u)return;if(S.yarn<u.cost){toast(`${u.name}: ${u.what.toLowerCase()}. ${fmtN(u.cost)} yarn.`);return}buyUpgrade(id);haloKey='';drawHalo()}
+function tapBubble(id,el){const u=upgradesOpen().find(x=>x.id===id);if(!u)return;if(S.yarn<u.cost){toast(`${u.name}: ${u.what.toLowerCase()}. ${fmtN(u.cost)} yarn.`);return}buyUpgrade(id,el);haloKey='';drawHalo()}
 // ---- Workshop scene: each kind of helper you own appears, and the whole thing speeds up as it grows
 let sceneKey='';
 
@@ -344,6 +355,17 @@ const Crowd=(()=>{
   const DOILY=`<svg ${X} viewBox="-32 -32 64 64"><circle r="30" fill="#fff" stroke="#E8D3B5" stroke-width="2" stroke-dasharray="3 4"/><circle r="20" fill="none" stroke="#9B86D9" stroke-width="5" stroke-dasharray="4 6"/><circle r="10" fill="none" stroke="#5DB8A8" stroke-width="4" stroke-dasharray="3 4"/><circle r="4" fill="#E8D25A"/></svg>`;
   const SAT=`<svg ${X} viewBox="0 0 60 32"><g transform="translate(30 8)"><path d="M-14,-6 h28 l6,10 h-8 v14 h-24 v-14 h-8 Z" fill="#6FA1E0"/><path d="M-6,-6 v14 M6,-6 v14" stroke="#E8D25A" stroke-width="2"/><path d="M-28,2 h12 M16,2 h12" stroke="#B9A28E" stroke-width="3"/></g></svg>`;
   const COMET=`<svg ${X} viewBox="0 0 70 26"><path d="M6,22 L56,9" stroke="#E8B84A" stroke-width="6" stroke-linecap="round" opacity=".55"/><circle cx="60" cy="8" r="7" fill="#FFD66B"/><circle cx="58" cy="6" r="2.2" fill="#fff"/></svg>`;
+  // the squares' pretend game: a tiny ring of five yarn balls above each head, a word being chained across it, then a
+  // little gold flash when it lands. Baked as 2 paths x 6 frames once; a square only picks a frame (flyweight again).
+  const MINI_PATHS=[[0,2,4,1,3],[1,4,2,0,3]];
+  const mini=(p,f)=>{const P=MINI_PATHS[p],pt=i=>{const a=-Math.PI/2+i*2*Math.PI/5;return[(Math.cos(a)*8).toFixed(2),(Math.sin(a)*8).toFixed(2)]},done=f===5;
+    let o=`<svg ${X} viewBox="-12 -12 24 24">`;if(done)o+='<circle r="11.5" fill="#FFD66B" opacity=".55"/>';
+    const k=done?5:f;if(k>1)o+=`<polyline points="${P.slice(0,k).map(i=>pt(i).join(',')).join(' ')}" fill="none" stroke="${done?'#E0A92A':'#C4577A'}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`;
+    for(let i=0;i<5;i++){const [x,y]=pt(i),on=P.slice(0,k).includes(i);o+=`<circle cx="${x}" cy="${y}" r="${on?3:2.6}" fill="${YARNS[(i*2+p)%10]}" stroke="${on?'#4B3A2E':'none'}" stroke-width=".9"/>`}
+    return o+'</svg>'};
+  const GLOW=`<svg ${X} viewBox="-30 -30 60 60"><defs><radialGradient id="g"><stop offset="0" stop-color="#FFE48A" stop-opacity=".95"/><stop offset="1" stop-color="#FFD66B" stop-opacity="0"/></radialGradient></defs><circle r="30" fill="url(#g)"/></svg>`;
+  const boosts={};   // kind -> time (ms) its "you just upgraded us" glow ends
+  let tapestry=null; // a tile of tiny workers for the back wall, made once
   const mk=()=>{const cv=document.createElement('canvas');cv.className='crowd';cv.setAttribute('aria-hidden','true');return{cv,ctx:cv.getContext('2d'),W:0,H:0,inst:[]}};
   const TOP=mk(),BOT=mk();let ctx=TOP.ctx,W=0,H=0;
   const SP={};let dpr=1,raf=0,last=0,baking=null,shown=0;const vis=new Map();
@@ -355,8 +377,14 @@ const Crowd=(()=>{
     img.onerror=()=>res();img.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg)});
   function bakeAll(){dpr=Math.min(2,window.devicePixelRatio||1);const jobs=[];
     for(let i=0;i<10;i++)jobs.push(bake('sq'+i,body(YARNS[i],YARNS[(i*3+2)%10],YARNS[(i*7+5)%10]),40,40));
+    for(let p=0;p<2;p++)for(let fr=0;fr<6;fr++)jobs.push(bake(`mini${p}_${fr}`,mini(p,fr),22,22));
+    jobs.push(bake('glow',GLOW,60,60));
     jobs.push(bake('hand',HAND,12,18),bake('ami',AMI,34,37),bake('sheep',SHEEP,50,36),bake('doily',DOILY,26,26),bake('sat',SAT,48,26),bake('comet',COMET,64,24));
-    return Promise.all(jobs)}
+    return Promise.all(jobs).then(makeTapestry)}
+  // the back wall: a tile of tiny squares (two offset rows), drawn as one repeating pattern, so a crowd of millions costs one fillRect
+  function makeTapestry(){const c=document.createElement('canvas'),w=48,h=20;c.width=w*dpr;c.height=h*dpr;const g=c.getContext('2d');g.scale(dpr,dpr);
+    for(let r=0;r<2;r++)for(let i=0;i<4;i++){const x=i*12+(r?6:0),y=r*10+1;g.fillStyle=YARNS[(i*3+r*5)%10];g.beginPath();g.roundRect?g.roundRect(x+1,y,9,8,2):g.rect(x+1,y,9,8);g.fill();g.fillStyle='#4B3A2E';g.fillRect(x+3.5,y+3,1.2,1.2);g.fillRect(x+6.5,y+3,1.2,1.2)}
+    tapestry=c}
   // draw sprite sp with its anchor (ax,ay as 0..1 of its size) at css (x,y), scaled s, turned rot radians
   function put(sp,x,y,s,rot,ax,ay){const c=Math.cos(rot)*s*dpr,n=Math.sin(rot)*s*dpr;
     ctx.setTransform(c,n,-n,c,x*dpr,y*dpr);ctx.drawImage(sp.c,-ax*sp.w,-ay*sp.h,sp.w,sp.h)}
@@ -370,36 +398,41 @@ const Crowd=(()=>{
       for(let j=0,m=Math.min(own('sat'),14);j<m;j++)sky.push({k:'sat',ph:j/m*6.28,s:.7+rnd(j+110)*.3,o:rnd(j+111)});
       for(let j=0,m=Math.min(own('comet'),10);j<m;j++)sky.push({k:'comet',ph:rnd(j+130),s:.6+rnd(j+131)*.5,o:rnd(j+132)});
       TOP.inst=sky}
-    if(fit(BOT)){const W=BOT.W,H=BOT.H,L=[],n=own('sq'),floor=H-(own('engine')?40:16);let i=0,row=0,y=floor,s=1;
+    if(fit(BOT)){const W=BOT.W,H=BOT.H,L=[],n=own('sq'),floor=H-(own('engine')?40:16);let i=0,row=0,y=floor,s=1,backTop=H;
       // squares: the front row fills first; each row back is smaller and higher, so a big crowd climbs the wall
-      while(i<n&&s>.2&&y-40*s>2){const w=38*s,cols=Math.max(1,Math.floor((W-12)/w)),pad=(W-cols*w)/2;
+      while(i<n&&s>.2&&y-40*s>H*.3){const w=38*s,cols=Math.max(1,Math.floor((W-12)/w)),pad=(W-cols*w)/2;
         for(let c=0;c<cols&&i<n;c++,i++)L.push({k:'sq',v:i%10,x:pad+w*(c+.5)+(rnd(i)-.5)*6*s,y:y-(rnd(i+9)*4*s),s,ph:rnd(i+3)*6.28,d:row});
-        row++;y-=22*s;s*=.84}
-      shown=i;const box=BOT.cv.parentNode;let more=box.querySelector('.more');
-      if(n>i){if(!more){more=document.createElement('span');more.className='more';box.append(more)}more.textContent=`+${fmtN(n-i)} more squares`}else if(more)more.remove();
+        backTop=Math.min(backTop,y-40*s);row++;y-=22*s;s*=.84}
+      shown=i;const box=BOT.cv.parentNode;let more=box.querySelector('.more');BOT.wall=n>i?Math.max(0,backTop+14):0;   // everyone who does not fit becomes the tapestry behind the back row
+      if(n>i){if(!more){more=document.createElement('span');more.className='more';box.append(more)}more.textContent=`+${fmtN(n-i)} more at the back`}else if(more)more.remove();
       const floorAt=f=>({y:floor-f*70,s:Math.max(.35,1-f*.8)});
       for(let j=0,m=Math.min(own('ami'),40);j<m;j++){const p=floorAt(rnd(j+50)*.9);L.push({k:'ami',x:12+rnd(j+51)*(W-24),y:p.y+2,s:p.s,ph:rnd(j+52)*6.28})}
       for(let j=0,m=Math.min(own('sheep'),30);j<m;j++){const p=floorAt(rnd(j+70)*.9);L.push({k:'sheep',x:20+rnd(j+71)*(W-40),y:p.y+2,s:p.s,ph:rnd(j+72)*6.28})}
       L.sort((a,b)=>a.y-b.y);   // painter's order: back to front
       BOT.inst=L}
     draw(performance.now())}
-  function drawLayer(Ly,t){ctx=Ly.ctx;W=Ly.W;H=Ly.H;if(!W)return 0;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,Ly.cv.width,Ly.cv.height);
-    const pairs=Math.min(4,1+S.hooks),H_=SP.hand;let drawn=0;
-    for(const o of Ly.inst){const sp_=SP[o.k==='sq'?'sq'+o.v:o.k];if(!sp_)continue;
-      if(o.k==='sq'){const bob=Math.abs(Math.sin(t*2.6+o.ph))*3*o.s,cy=o.y-bob,u=40/64*o.s;
+  function drawLayer(Ly,t0,now){ctx=Ly.ctx;W=Ly.W;H=Ly.H;if(!W)return 0;ctx.setTransform(1,0,0,1,0,0);ctx.clearRect(0,0,Ly.cv.width,Ly.cv.height);
+    const pairs=Math.min(4,1+S.hooks),H_=SP.hand,KS={};for(const h of HELPERS)KS[h.id]=kSpd(h.id);let drawn=0;
+    if(Ly.wall&&tapestry){const off=(t0*14)%48;ctx.globalAlpha=.85;ctx.fillStyle=ctx.createPattern(tapestry,'repeat');ctx.setTransform(1,0,0,1,-off*dpr,0);ctx.fillRect(0,0,(W+48)*dpr,Ly.wall*dpr);ctx.globalAlpha=1;ctx.setTransform(1,0,0,1,0,0);drawn++}
+    for(const o of Ly.inst){const kid=o.k==='sq'?'sq':o.k,sp_=SP[o.k==='sq'?'sq'+o.v:o.k];if(!sp_)continue;
+      const t=t0*(KS[kid]||1),bo=(boosts[kid]||0)>now,lift=bo?Math.abs(Math.sin(now/90+o.ph))*7*o.s:0;
+      if(bo&&SP.glow){ctx.globalAlpha=.6+.3*Math.sin(now/120);put(SP.glow,o.k==='sat'||o.k==='comet'?-999:o.x,o.y-(o.k==='doily'?0:18*o.s),o.s*1.1,0,.5,.5);ctx.globalAlpha=1}
+      if(o.k==='sq'){const bob=Math.abs(Math.sin(t*2.6+o.ph))*3*o.s+lift,cy=o.y-bob,u=40/64*o.s;
         // hands first, so the body sits in front of the arms: pairs of mittens, each pair crocheting in turn
         if(o.s>.45&&H_)for(let j=0;j<pairs;j++){const hy=cy-(64-32-(j-(pairs-1)/2)*9)*u,a=Math.sin(t*7+o.ph+j*1.7)*.32,g=.8+.2*(pairs===1);
           put(H_,o.x-23*u,hy,o.s*g,-.5+a,.5,.83);put(H_,o.x+23*u,hy,o.s*g,.5-a,.5,.83);drawn+=2}
-        put(sp_,o.x,cy,o.s,0,.5,1);drawn++;continue}
-      if(o.k==='ami'){put(sp_,o.x,o.y-Math.abs(Math.sin(t*3.1+o.ph))*10*o.s,o.s,0,.5,1)}
-      else if(o.k==='sheep'){put(sp_,o.x+Math.sin(t*.4+o.ph)*14,o.y,o.s,Math.sin(t*2.2+o.ph)*.1,.5,1)}
+        put(sp_,o.x,cy,o.s,0,.5,1);drawn++;
+        if(o.s>.55){const q=((t*.45+o.ph)%1+1)%1,fr=Math.min(5,Math.floor(q*7)),m=SP[`mini${o.v%2}_${fr}`];if(m){put(m,o.x,cy-54*u-11*o.s,o.s,0,.5,.5);drawn++}}
+        continue}
+      if(o.k==='ami'){put(sp_,o.x,o.y-lift-Math.abs(Math.sin(t*3.1+o.ph))*10*o.s,o.s,0,.5,1)}
+      else if(o.k==='sheep'){put(sp_,o.x+Math.sin(t*.4+o.ph)*14,o.y-lift,o.s,Math.sin(t*2.2+o.ph)*.1,.5,1)}
       else if(o.k==='doily'){put(sp_,o.x,o.y,o.s,t*1.6+o.ph,.5,.5)}
       else if(o.k==='sat'){const a=t*.8+o.ph;put(sp_,W/2+Math.cos(a)*W*.42,H*.5+Math.sin(a)*(H*.28+o.o*H*.12),o.s,Math.sin(a)*.25,.5,.5)}
       else if(o.k==='comet'){const q=(t*.18+o.ph)%1;put(sp_,-60+q*(W+120),20+o.o*(H*.5)-q*30,o.s,-.25,1,.35)}
       drawn++}
     ctx.setTransform(1,0,0,1,0,0);return drawn}
   function draw(now){const t0=performance.now(),go=RM.matches?0:1,sp=1/Math.max(.25,1-Math.log10(baseRate()+1)/10),t=now/1000*sp*go;
-    const drawn=drawLayer(TOP,t)+drawLayer(BOT,t);
+    const drawn=drawLayer(TOP,t,now)+drawLayer(BOT,t,now);
     const ms=performance.now()-t0;stats.frames++;stats.ms+=ms;stats.max=Math.max(stats.max,ms);stats.drawn=drawn}
   const onScreen=()=>[...vis.values()].some(Boolean);
   const live=()=>tab==='spin'&&!document.hidden&&onScreen()&&!RM.matches&&(TOP.inst.length||BOT.inst.length);
@@ -411,16 +444,18 @@ const Crowd=(()=>{
   // mount: the sky canvas goes just above the machine's backdrop, the floor canvas at the back of the floor; bake sprites once
   function mount(scene,floor){scene.insertBefore(TOP.cv,scene.children[1]||null);floor.insertBefore(BOT.cv,floor.firstChild);
     (baking||(baking=bakeAll())).then(()=>{layout();wake()})}
-  return{mount,layout,wake,stats,get shown(){return shown}}})();
+  function boost(kind){const until=performance.now()+2200;for(const h of HELPERS)if(kind==='all'||h.id===kind)boosts[h.id]=until;
+    document.querySelectorAll(kind==='all'?'#scene [data-k]':`#scene [data-k="${kind}"]`).forEach(g=>{g.classList.add('boostk');setTimeout(()=>g.classList.remove('boostk'),2200)});wake()}
+  return{mount,layout,wake,boost,stats,get shown(){return shown}}})();
 function drawScene(){const o=id=>own(id)>0,n=own('sq');
-  const key=HELPERS.map(h=>own(h.id)).join(',')+'/'+S.hooks;if(key===sceneKey&&$('scene').children.length)return;sceneKey=key;
+  const key=HELPERS.map(h=>own(h.id)+':'+kSpd(h.id)).join(',')+'/'+S.hooks;if(key===sceneKey&&$('scene').children.length)return;sceneKey=key;
   let svg=`<svg class="bg" viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice" aria-hidden="true">`;
   svg+=`<rect x="250" y="14" width="90" height="62" rx="8" fill="#BFE0F2" stroke="#C49A76" stroke-width="6"/><path d="M295,14 v62 M250,45 h90" stroke="#C49A76" stroke-width="4"/>`;
-  if(o('sing'))svg+=`<g transform="translate(206 40)"><g class="spin"><path d="M0,0 m-26,0 a26,26 0 1,0 52,0 a20,20 0 1,0 -40,0 a14,14 0 1,0 28,0 a8,8 0 1,0 -16,0" fill="none" stroke="#9B86D9" stroke-width="5" stroke-linecap="round"/></g><circle r="5" fill="#4B3A2E"/></g>`;
-  if(o('wheel'))svg+=`<g transform="translate(52 76)"><circle class="spin" r="38" fill="none" stroke="#B07B55" stroke-width="6" stroke-dasharray="5 9"/><circle r="38" fill="none" stroke="#C49A76" stroke-width="3"/><g class="spin"><path d="M0,-34 V34 M-34,0 H34 M-24,-24 L24,24 M24,-24 L-24,24" stroke="#C49A76" stroke-width="3"/></g><circle r="6" fill="#8E6A4E"/><path d="M-6,40 L-18,90 M6,40 L18,90" stroke="#8E6A4E" stroke-width="5" stroke-linecap="round"/></g>`;
-  if(o('doily'))svg+=`<g transform="translate(${o('wheel')?138:60} 64)"><circle r="30" fill="#fff" stroke="#E8D3B5" stroke-width="2" stroke-dasharray="3 4"/><g class="spinr"><circle r="20" fill="none" stroke="#9B86D9" stroke-width="5" stroke-dasharray="4 6"/><circle r="10" fill="none" stroke="#5DB8A8" stroke-width="4" stroke-dasharray="3 4"/><circle r="4" fill="#E8D25A"/></g></g>`;
-  if(o('quilt'))svg+=`<g transform="translate(300 126)"><g class="spin"><circle r="26" fill="none" stroke="#F2A65A" stroke-width="2" stroke-dasharray="2 6"/></g><rect x="-16" y="-16" width="32" height="32" rx="4" fill="#F2A65A"/><path d="M-16,0 h32 M0,-16 v32" stroke="#fff" stroke-width="2"/>${[0,1,2,3,4].map(i=>{const a=i*72*Math.PI/180;return `<circle cx="${(Math.cos(a)*30).toFixed(1)}" cy="${(Math.sin(a)*30).toFixed(1)}" r="6" fill="${YARNS[i]}"/>`}).join('')}</g>`;
-  if(o('engine'))svg+=`<g transform="translate(176 140)"><rect x="-22" y="-26" width="44" height="40" rx="8" fill="#C98BD6"/><circle class="spin" cx="0" cy="-6" r="12" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="4 4"/><path class="flow" d="M22,-10 C50,-24 70,-20 92,-14" stroke="#E07A9C" stroke-width="5" fill="none" stroke-dasharray="9 5"/><path class="flow" d="M0,14 V40" stroke="#E07A9C" stroke-width="5" fill="none" stroke-dasharray="9 5"/></g>`;
+  if(o('sing'))svg+=`<g data-k="sing" style="--ks:${(1/kSpd('sing')).toFixed(3)}" transform="translate(206 40)"><g class="spin"><path d="M0,0 m-26,0 a26,26 0 1,0 52,0 a20,20 0 1,0 -40,0 a14,14 0 1,0 28,0 a8,8 0 1,0 -16,0" fill="none" stroke="#9B86D9" stroke-width="5" stroke-linecap="round"/></g><circle r="5" fill="#4B3A2E"/></g>`;
+  if(o('wheel'))svg+=`<g data-k="wheel" style="--ks:${(1/kSpd('wheel')).toFixed(3)}" transform="translate(52 76)"><circle class="spin" r="38" fill="none" stroke="#B07B55" stroke-width="6" stroke-dasharray="5 9"/><circle r="38" fill="none" stroke="#C49A76" stroke-width="3"/><g class="spin"><path d="M0,-34 V34 M-34,0 H34 M-24,-24 L24,24 M24,-24 L-24,24" stroke="#C49A76" stroke-width="3"/></g><circle r="6" fill="#8E6A4E"/><path d="M-6,40 L-18,90 M6,40 L18,90" stroke="#8E6A4E" stroke-width="5" stroke-linecap="round"/></g>`;
+  if(o('doily'))svg+=`<g data-k="doily" style="--ks:${(1/kSpd('doily')).toFixed(3)}" transform="translate(${o('wheel')?138:60} 64)"><circle r="30" fill="#fff" stroke="#E8D3B5" stroke-width="2" stroke-dasharray="3 4"/><g class="spinr"><circle r="20" fill="none" stroke="#9B86D9" stroke-width="5" stroke-dasharray="4 6"/><circle r="10" fill="none" stroke="#5DB8A8" stroke-width="4" stroke-dasharray="3 4"/><circle r="4" fill="#E8D25A"/></g></g>`;
+  if(o('quilt'))svg+=`<g data-k="quilt" style="--ks:${(1/kSpd('quilt')).toFixed(3)}" transform="translate(300 126)"><g class="spin"><circle r="26" fill="none" stroke="#F2A65A" stroke-width="2" stroke-dasharray="2 6"/></g><rect x="-16" y="-16" width="32" height="32" rx="4" fill="#F2A65A"/><path d="M-16,0 h32 M0,-16 v32" stroke="#fff" stroke-width="2"/>${[0,1,2,3,4].map(i=>{const a=i*72*Math.PI/180;return `<circle cx="${(Math.cos(a)*30).toFixed(1)}" cy="${(Math.sin(a)*30).toFixed(1)}" r="6" fill="${YARNS[i]}"/>`}).join('')}</g>`;
+  if(o('engine'))svg+=`<g data-k="engine" style="--ks:${(1/kSpd('engine')).toFixed(3)}" transform="translate(176 140)"><rect x="-22" y="-26" width="44" height="40" rx="8" fill="#C98BD6"/><circle class="spin" cx="0" cy="-6" r="12" fill="none" stroke="#fff" stroke-width="4" stroke-dasharray="4 4"/><path class="flow" d="M22,-10 C50,-24 70,-20 92,-14" stroke="#E07A9C" stroke-width="5" fill="none" stroke-dasharray="9 5"/><path class="flow" d="M0,14 V40" stroke="#E07A9C" stroke-width="5" fill="none" stroke-dasharray="9 5"/></g>`;
   svg+=`</svg>`;
   // the floor: the crowd canvas (squares with their hook pairs, amigurumi, sheep), the blanket engine's belt, the empty-room note
   let fl='';
@@ -495,15 +530,26 @@ function finishSkein(){const k=S.skein;
     toast(made.length===1&&m===1?`${name} the granny square joined the workshop! +${fmtN(bonus)} yarn`:`Skein finished! Crocheted ${made.join(', ')}. +${fmtN(bonus)} yarn`);if(window.Puzz&&Puzz.thud)Puzz.thud();
     S.skeinNo++;S.skein=newSkein(size());chain=[];save();drawAll()}
   else if(confirm('Start a new skein? This one won’t crochet any workers.')){S.skein=newSkein(size());chain=[];save();drawAll()}}
-function buyUpgrade(id){const u=upgradesOpen().find(x=>x.id===id);if(!u||S.yarn<u.cost)return;S.yarn-=u.cost;
-  if(id==='plump')S.plump++;
-  else if(id==='hooks'){S.hooks++;toast(`Extra hooks! Each finished skein now crochets ${perSkein()} of every kind.`)}
-  else if(id==='hook'){S.hook++;toast(`Bigger hook! Your next skein has ${size()} yarn balls.`)}
-  else if(id.startsWith('pat-')){const hp=HELPERS.find(h=>'pat-'+h.id===id);S.pat[hp.id]=1;toast(`${u.name}! From now on, every finished skein crochets ${hp.name.toLowerCase()} too.`)}
-  else{S.ups[id]=1;toast(`${u.name}: ${u.what.toLowerCase()}`)}
-  if(window.Puzz&&Puzz.tick)Puzz.tick();save();drawAll()}
+function cheer(title,sub){document.querySelectorAll('.cheer').forEach(x=>x.remove());const c=document.createElement('div');c.className='cheer';c.setAttribute('role','status');c.innerHTML=`<b>${esc(title)}</b><span>${esc(sub)}</span>`;$('ringCard').append(c);setTimeout(()=>c.remove(),2250)}
+function burst(rect,colors){if(!rect||matchMedia('(prefers-reduced-motion: reduce)').matches)return;const cx=rect.left+rect.width/2,cy=rect.top+rect.height/2;
+  for(let i=0;i<18;i++){const p=document.createElement('i'),a=i/18*6.283+Math.random()*.3,d=55+Math.random()*60;p.className='spark';
+    p.style.cssText=`left:${cx-5}px;top:${cy-5}px;--dx:${(Math.cos(a)*d).toFixed(0)}px;--dy:${(Math.sin(a)*d).toFixed(0)}px;background:${colors[i%colors.length]}`;document.body.append(p);setTimeout(()=>p.remove(),950)}}
+const puffRing=()=>{const r=$('ring');r.classList.remove('puff');void r.getBoundingClientRect();r.classList.add('puff');setTimeout(()=>r.classList.remove('puff'),950)};
+function buyUpgrade(id,el){const u=upgradesOpen().find(x=>x.id===id);if(!u||S.yarn<u.cost)return;S.yarn-=u.cost;const from=el&&el.getBoundingClientRect?el.getBoundingClientRect():null;
+  let kind=null,title=u.name+'!',sub=u.what;
+  if(id==='plump'){S.plump++;title='Plumper yarn!';sub='Every word spins 50% more yarn'}
+  else if(id==='hooks'){S.hooks++;kind='sq';title='Extra hooks!';sub=S.hooks<4?`Everyone grows another pair of hands · ${perSkein()} of each kind every skein`:`${perSkein()} of each kind every skein`}
+  else if(id==='hook'){S.hook++;title='Bigger hook!';sub=`Your next skein has ${size()} yarn balls`}
+  else if(id.startsWith('pat-')){const hp=HELPERS.find(h=>'pat-'+h.id===id);S.pat[hp.id]=1;title=u.name+'!';sub=`Finish a skein to crochet your first ${hp.one}`}
+  else{S.ups[id]=1;const hp=KIND_OF(id);kind=hp&&hp.id;sub=hp?`${hp.name} now crochet twice as fast`:u.what}
+  if(window.Puzz&&Puzz.thud)Puzz.thud();save();drawAll();
+  // the purchase lands: cheer, confetti from the bubble, and the thing it changed reacts where you can see it
+  cheer(title,sub);burst(from,kind?[KIND_OF(id)?KIND_OF(id).color:'#E07A9C','#FFD66B','#fff']:YARNS);
+  if(id==='plump'||id==='hook')puffRing();if(kind)Crowd.boost(kind)}
 function feed(){if(S.dread>=10)return;const c=DREAD[S.dread];if(S.yarn<c)return;S.yarn-=c;S.dread++;const m=$('monster');m.classList.remove('munch');void m.offsetWidth;m.classList.add('munch');
-  toast(S.dread>=10?'The Dread is complete! Thank you for playing the beta.':`Nom! Level ${S.dread}: ${LEVEL_GIFT(S.dread).toLowerCase()}.`);if(window.Puzz&&Puzz.thud)Puzz.thud();save();drawAll()}
+  if(window.Puzz&&Puzz.thud)Puzz.thud();save();drawAll();
+  cheer(S.dread>=10?'The Dread is complete!':`Level ${S.dread}!`,S.dread>=10?'Thank you for playing the beta':`Everything 10% faster · ${LEVEL_GIFT(S.dread).toLowerCase()}`);
+  burst(m.getBoundingClientRect(),['#9C88CF','#C7B9F0','#FFD66B','#E07A9C']);Crowd.boost('all')}
 
 // ---- input: drag across balls (release to stitch), or tap them and press Stitch (or tap the last ball again); typing works too
 const ballAt=(x,y)=>{const el=document.elementFromPoint(x,y),g=el&&el.closest&&el.closest('[data-b]');return g?+g.dataset.b:-1};
@@ -518,9 +564,9 @@ $('nextBtn').onclick=finishSkein;
 addEventListener('keydown',e=>{if(tab!=='spin'||e.target.closest('input,textarea,select,summary,button,.bub'))return;const L=S.skein.letters;
   if(e.key==='Enter'){e.preventDefault();stitch();return}if(e.key==='Backspace'){chain.pop();drawRing();if(!chain.length)$('chain').textContent='';return}if(e.key==='Escape'){chain=[];$('chain').textContent='';drawRing();return}
   if(/^[a-z]$/i.test(e.key)){const i=L.findIndex((ch,j)=>ch===e.key.toLowerCase()&&!chain.includes(j));if(i>=0){chain.push(i);drawRing()}}});
-$('ring').addEventListener('click',e=>{const b=e.target.closest('.bub');if(b)tapBubble(b.dataset.upg)});
-$('ring').addEventListener('keydown',e=>{const b=e.target.closest('.bub');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();tapBubble(b.dataset.upg)}});
-$('ups').addEventListener('click',e=>{const b=e.target.closest('[data-upg]');if(b)buyUpgrade(b.dataset.upg)});
+$('ring').addEventListener('click',e=>{const b=e.target.closest('.bub');if(b)tapBubble(b.dataset.upg,b)});
+$('ring').addEventListener('keydown',e=>{const b=e.target.closest('.bub');if(b&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.stopPropagation();tapBubble(b.dataset.upg,b)}});
+$('ups').addEventListener('click',e=>{const b=e.target.closest('[data-upg]');if(b)buyUpgrade(b.dataset.upg,b)});
 $('feedBtn').onclick=feed;
 $('monster').onclick=()=>{const m=$('monster');m.classList.remove('munch');void m.offsetWidth;m.classList.add('munch');toast(['The Dread giggles.','Squish!','The Dread leans into the pat.','A happy rumble.'][Math.floor(Math.random()*4)])};
 $('resetBtn').onclick=()=>{if(!confirm('Start over from nothing? Your yarn, helpers and the Dread’s levels will be gone.'))return;S=fresh();S.skein=newSkein(size());chain=[];save();sceneKey='';drawAll()};
