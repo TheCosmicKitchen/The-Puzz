@@ -236,7 +236,7 @@ details li svg{flex:none;width:44px;height:44px}
 
 <script src="puzz-core.js?v=42c25c62"></script>
 <script src="streak.js?v=b0e29316"></script>
-<script src="stats.js?v=ad9d924d"></script>
+<script src="stats.js?v=82afe760"></script>
 <script>
 // ---- Shadowbox engine: colour x shape pieces ----
 // Colour layer: every same-colour patch (a maximal connected group) is shown off the board as a loose
@@ -551,15 +551,17 @@ function feelBoard(){const svg=$('svg'),key=P.label,same=feel.key===key,cl=P.clu
 // Undo: a stack of snapshots (pieces and notes) taken before each change. Pinned squares (clue pins and peeks)
 // are always the answer, so undo never takes them back; a peek clears the stack so nothing older can clash with it.
 let erasing=false;
+// how this box is being played, for the look back (stats.js): kept in the save, sent with the finish
+function bump(k,n=1){const c=st.c=st.c||{};if(!c.t0){c.t0=Date.now();if(window.PuzzStats)PuzzStats.start('sb',{mode,id:P.code||P.iso,size:P.N})}c[k]=(c[k]||0)+n}
 function snap(){(st.hist=st.hist||[]).push({b:st.board.slice(),n:st.notes.slice()});if(st.hist.length>200)st.hist.shift()}
-function undo(){if(st.solved||!st.hist||!st.hist.length)return;closeWheel();
+function undo(){if(st.solved||!st.hist||!st.hist.length)return;closeWheel();bump('undo');
   const h=st.hist.pop(),b=Array.isArray(h)?h:h.b;if(h.n)st.notes=h.n.slice();
   st.board=b.map((v,i)=>P.pinned[i]?P.sol[i]:v);render();persist()}
 function setErasing(on){erasing=on;render()}
 function placeAt(i){
   if(st.solved)return;if(P.pinned[i]){flash(i);return}
   const cur=st.board[i];
-  if(erasing){if(cur>=0||st.notes[i]){snap();st.board[i]=-1;st.notes[i]=0;render();persist()}return}   // empties the piece and the notes
+  if(erasing){if(cur>=0||st.notes[i]){snap();bump('erase');st.board[i]=-1;st.notes[i]=0;render();persist()}return}   // empties the piece and the notes
   down=null;openWheel(i);   // one tap opens the wheel and it stays open for taps
 }
 function flash(i){nope=i;render();setTimeout(()=>{nope=-1;render()},380)}
@@ -594,7 +596,7 @@ function showWin(){if(mode==="daily"&&!st.revealed&&window.Kitchen)Kitchen.mark(
   $('copyBtn').onclick=e=>{const b=e.currentTarget,ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy result',1500)},fb=()=>{const r=document.createRange();r.selectNodeContents($('shareTxt'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected · copy it'};
     try{navigator.clipboard.writeText(shareText()).then(ok,fb)}catch(err){fb()}};
   if($('nextBtn'))$('nextBtn').onclick=()=>load('endless');
-  if(window.PuzzStats)PuzzStats.finish('sb',shareText(),{mode,revealed:st.revealed?1:0,seconds:st.elapsed,peeks:st.peeks.length,size:P.N});
+  if(window.PuzzStats)PuzzStats.finish('sb',shareText(),{mode,id:P.code||P.iso,revealed:st.revealed?1:0,seconds:st.elapsed,peeks:st.peeks.length,size:P.N,c:st.c||{}});
   if(mode==="daily"&&!st.revealed&&window.PuzzStats)PuzzStats.solve('sb',{seconds:st.elapsed,meta:{peeks:st.peeks.length}},w);render()}
 function startTimer(){stopTimer();const t0=Date.now()-st.elapsed*1000;timerInt=setInterval(()=>{st.elapsed=Math.floor((Date.now()-t0)/1000);tick();if(st.elapsed%5===0)persist()},500)}
 function stopTimer(){clearInterval(timerInt);timerInt=null}
@@ -613,7 +615,7 @@ const CHECK='<svg viewBox="-8 -8 16 16"><path d="M-5,0.5L-1.5,4L5,-4"/></svg>';
 let pend=0,wReach=0;   // wReach: how far from the wheel's middle a tap still counts as a near-miss   // pen notes tapped in the open wheel, kept until the check
 // the pen on a placed piece starts from blank notes: whatever it writes replaces the piece (and any old notes)
 const baseNotes=i=>st.board[i]>=0?0:st.notes[i];
-function openWheel(i){wheelAt=i;picks={};hot=null;eatClick=true;pend=baseNotes(i);wStamp=tool==='stamp';$('board').classList.toggle('stamp',wStamp);
+function openWheel(i){bump('wheel');wheelAt=i;picks={};hot=null;eatClick=true;pend=baseNotes(i);wStamp=tool==='stamp';$('board').classList.toggle('stamp',wStamp);
   const base=$('svg').querySelector(`[data-i="${i}"] .base`),b=$('board').getBoundingClientRect(),r=base.getBoundingClientRect();
   // shapes with no colour along the top, colours with no shape along the bottom. Pen: they're notes. Stamp: one
   // shape and one colour (two taps, or one slide through both) make the piece.
@@ -640,13 +642,13 @@ function midFace(){const mid=$('radial').querySelector('.mid');if(!mid)return;
 function pickOver(o){if(!o)return;const k=o.dataset.k;if(picks[k]===o)return;picks[k]&&picks[k].classList.remove('picked');picks[k]=o;o.classList.add('picked');midFace()}
 function stampAt(i,p){
   if(st.board[i]===p)return;
-  if(remaining()[p]<=0){closeWheel();shakeAt(st.board.flatMap((v,k)=>v===p?[k]:[]));return}   // already on the board: leave it, and shake it so it's easy to find
-  snap();
+  if(remaining()[p]<=0){closeWheel();bump('shake');shakeAt(st.board.flatMap((v,k)=>v===p?[k]:[]));return}   // already on the board: leave it, and shake it so it's easy to find
+  snap();bump(st.board[i]>=0?'swap':'stamp');if(st.c.first==null)st.c.first=p;st.c.lastP=p;
   if(!st.started){st.started=true;startTimer()}
   st.board[i]=p;st.log.push(i);last=i;erasing=false;check();render();persist()}
 function stampPicks(){const i=wheelAt,p=+picks.c.dataset.v*4+ +picks.s.dataset.v;closeWheel();stampAt(i,p)}
 function tapOpt(o){const i=wheelAt,k=o.dataset.k;
-  if(k==='ok'){const n=pend;closeWheel();if(!wStamp&&n!==baseNotes(i)){snap();st.board[i]=-1;st.notes[i]=n;render();persist()}return}
+  if(k==='ok'){const n=pend;closeWheel();if(!wStamp&&n!==baseNotes(i)){snap();bump('note');st.board[i]=-1;st.notes[i]=n;render();persist()}return}
   if(wStamp){pickOver(o);if(picks.s&&picks.c)stampPicks();return}   // two taps: a shape and a colour, either order
   pend^=1<<(+o.dataset.v+(k==='c'?4:0));o.setAttribute('aria-pressed',!!(pend>>(+o.dataset.v+(k==='c'?4:0))&1));midFace()}
 function openNow(i){clearTimeout(holdT);openWheel(i)}
@@ -686,7 +688,7 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&
 $('peekBtn').onclick=peek;
 $('revealBtn').onclick=reveal;
 function anyToClear(){return st.board.some((v,i)=>v>=0&&!P.pinned[i])||st.notes.some(Boolean)}
-$('resetBtn').onclick=()=>{if(st.solved||!anyToClear())return;closeWheel();snap();
+$('resetBtn').onclick=()=>{if(st.solved||!anyToClear())return;closeWheel();snap();bump('clear');
   st.board=st.board.map((v,i)=>P.pinned[i]?v:-1);st.notes=st.notes.map(()=>0);render();persist()};
 $('tDaily').onclick=()=>{stopTimer();load('daily');if(st.started&&!st.solved)startTimer()};
 $('tEndless').onclick=()=>{stopTimer();load('endless')};
