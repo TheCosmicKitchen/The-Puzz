@@ -509,7 +509,13 @@ function refreshLegend(){const onBoard=new Set(P?P.clues.map(c=>c.t):[]),peek=mo
   $('legendSum').textContent=`Sign book · ${learned} of ${ALL_SIGNS.length} pages`;
   $('legendLocked').textContent=learned<ALL_SIGNS.length?'More pages fill in as you work out each new sign on the journey.':''}
 
-function render(){
+// how this line is being built, for the look back (stats.js): every render compares the route with the last one,
+// so track laid and taken back up are counted however the route changed (drag, keys, clear). Kept in st.
+const lineId=()=>mode==='journey'&&jCur?jKey(jCur.ci,jCur.pi):P.code||P.iso;
+function tallyRoute(){if(!st||st.solved||!P)return;const c=st.c=st.c||{},n=route.length,was=c.len==null?n:c.len;c.len=n;
+  if(n>was){if(!c.t0){c.t0=Date.now();if(window.PuzzStats)PuzzStats.start('ws',{mode,id:lineId(),theme:P.theme,size:P.W})}c.lay=(c.lay||0)+n-was}
+  else if(n<was)c.back=(c.back||0)+was-n}
+function render(){tallyRoute();
   const Wd=M*2+G.W*S,Hd=M*2+G.H*S;$('svg').setAttribute('viewBox',`0 0 ${Wd} ${Hd}`);
   let s=`<rect class="fieldbg" x="${M-8}" y="${M-8}" width="${G.W*S+16}" height="${G.H*S+16}" rx="14"/>`;
   for(let c=0;c<G.W*G.H;c++){const p=cc(c);if((c%G.W+Math.floor(c/G.W))%2)s+=`<rect class="sq" x="${p.x-S/2+3}" y="${p.y-S/2+3}" width="${S-6}" height="${S-6}" rx="8"/>`}
@@ -614,7 +620,7 @@ document.addEventListener('keydown',e=>{if(!P||st.solved||$('svg').style.display
   else{const x=h%G.NW+dir[0],y=Math.floor(h/G.NW)+dir[1];if(x<0||y<0||x>G.W||y>G.H)return;m=y*G.NW+x}
   if(route.length>1&&m===route[route.length-2])route.pop();else if(canGo(h,m)){route.push(m);if(!st.started){st.started=true;if(mode!=='journey')startTimer()}}
   render();persist();arrive();pickedUp(route[route.length-1])});
-$('clearBtn').onclick=()=>{if(!P||st.solved)return;route=[P.start];badClues=[];render();persist();hint('')};
+$('clearBtn').onclick=()=>{if(!P||st.solved)return;st.c=st.c||{};st.c.clear=(st.c.clear||0)+1;route=[P.start];badClues=[];render();persist();hint('')};
 
 function pickedUp(n){if(route.indexOf(n)!==route.length-1)return;const c=P.clues.find(x=>x.node===n&&(x.t==='spare'||x.t==='tun'));if(!c)return;
   hint(`Picked up ${c.t==='spare'?'a spare rail':'a tunnel'}! ${carryText()}`,'good')}
@@ -646,6 +652,7 @@ function runTrain(){const pts=route.map(np),total=pts.slice(1).reduce((s,p,k)=>s
   anim=requestAnimationFrame(step)}
 function journeySolved(){
   const {ci,pi}=jCur,wasDone=chDone(ci);J.solved[jKey(ci,pi)]=route.slice();
+  if(window.PuzzStats)PuzzStats.finish('ws','journey '+jKey(ci,pi),{mode:'journey',id:jKey(ci,pi),seconds:st.elapsed,tries:st.tries.length,track:route.length-1,theme:P.theme,size:P.W,c:st.c||{}});
   let pages=[];if(!wasDone&&chDone(ci)){pages=JOURNEY[ci].learn.filter(k=>k!=='base'&&!J.learned.includes(k));J.learned.push(...pages)}
   jSave();renderMap();refreshLegend();
   const w=$('win');w.hidden=false;const all=jDone(),nx=jNext();
@@ -671,7 +678,7 @@ function showWin(animate){if(window.Kitchen&&!st.revealed&&(mode==="daily"||(mod
   $('copyBtn').onclick=e=>{const b=e.currentTarget,ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy result',1500)},fb=()=>{const r=document.createRange();r.selectNodeContents($('shareTxt'));const s=getSelection();s.removeAllRanges();s.addRange(r);b.textContent='Selected · copy it'};
     try{navigator.clipboard.writeText(shareText()).then(ok,fb)}catch(err){fb()}};
   if($('nextBtn'))$('nextBtn').onclick=()=>loadEndless();
-  if(window.PuzzStats)PuzzStats.finish('ws',shareText(),{mode,revealed:st.revealed?1:0,seconds:st.elapsed,tries:st.tries.length});
+  if(window.PuzzStats)PuzzStats.finish('ws',shareText(),{mode,id:lineId(),revealed:st.revealed?1:0,seconds:st.elapsed,tries:st.tries.length,track:route.length-1,theme:P.theme,size:P.W,c:st.c||{}});
   if(mode==="daily"&&!st.revealed&&window.PuzzStats&&P.iso===PuzzStats.DAY)PuzzStats.solve('ws',{seconds:st.elapsed,meta:{tries:st.tries.length}},w);
   render();if(animate)runTrain()}
 function startTimer(){stopTimer();const t0=Date.now()-st.elapsed*1000;timerInt=setInterval(()=>{st.elapsed=Math.floor((Date.now()-t0)/1000);tick();if(st.elapsed%5===0)persist()},500)}

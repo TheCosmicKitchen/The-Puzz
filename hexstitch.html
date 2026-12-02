@@ -385,8 +385,10 @@ function render(){
   msg='';
 }
 
+// how this quilt is being stitched, for the look back (stats.js): kept in the save, sent with the finish
+function bump(k,n=1){const c=st.c=st.c||{};if(!c.t0){c.t0=Date.now();if(window.PuzzStats)PuzzStats.start('hex',{mode,id:P.code||P.iso,hexes:P.cells.length})}c[k]=(c[k]||0)+n}
 function snap(){st.hist=st.hist||[];st.hist.push(st.board.slice());if(st.hist.length>200)st.hist.shift()}
-function undo(){if(st.solved||!st.hist||!st.hist.length)return;st.board=st.hist.pop();msg='Undone';render();persist()}
+function undo(){if(st.solved||!st.hist||!st.hist.length)return;bump('undo');st.board=st.hist.pop();msg='Undone';render();persist()}
 function unitCells(i){const k=P.pairOf[i];return k>=0?[P.pairs[k].a,P.pairs[k].b]:[i]}
 function place(i){
   if(st.solved)return; if(P.fixed[i]>=0){flash(i,'That piece is pinned in place.');return}
@@ -397,25 +399,25 @@ function place(i){
   const fitsHere=()=>{if(!avail(remaining(),sel))return false;
     if(k>=0){if(sel[0]!=='d')return false;const key=+sel.slice(1),p=P.pairs[k];return (key>>4)===p.ax&&!(P.excl[p.a]>>(key>>2&3)&1)&&!(P.excl[p.b]>>(key&3)&1)}
     return sel[0]==='s'&&!(P.excl[i]>>+sel.slice(1)&1)};
-  if(filled&&(curKey===sel||!fitsHere())){snap();clear();sel=curKey;render();persist();return}
+  if(filled&&(curKey===sel||!fitsHere())){snap();bump('lift');clear();sel=curKey;render();persist();return}
   if(k>=0){
     if(sel[0]!=='d'){flash(i,'These two hexes are stitched together. Pick a pair from the basket.');return}
     const key=+sel.slice(1),p=P.pairs[k];
     if((key>>4)!==p.ax){flash(i,'That pair points the other way. Pieces can’t rotate.');return}
     const ca=key>>2&3,cb=key&3;
     if((P.excl[p.a]>>ca&1)||(P.excl[p.b]>>cb&1)){flash(i,'A crossed swatch rules that fabric out there.');return}
-    snap(); if(filled)clear(); st.board[p.a]=ca; st.board[p.b]=cb;
+    snap();bump(filled?'swap':'pair');bump('fab'+ca);bump('fab'+cb); if(filled)clear(); st.board[p.a]=ca; st.board[p.b]=cb;
   }else{
     if(sel[0]!=='s'){flash(i,'Pairs only fit outlined double slots.');return}
     const c=+sel.slice(1); if(P.excl[i]>>c&1){flash(i,'A crossed swatch rules that fabric out there.');return}
-    snap(); st.board[i]=c;
+    snap();bump(filled?'swap':'single');bump('fab'+c); st.board[i]=c;
   }
   if(!st.started){st.started=true;startTimer()}
   st.log.push(cells[0]+':'+sel); lastPlaced=i;
   if(!avail(remaining(),sel)) sel=firstAvail();
   checkWin();render();persist();
 }
-function flash(i,why){nopeCell=i;msg=why||'';render();setTimeout(()=>{nopeCell=-1;render()},380)}
+function flash(i,why){if(st&&!st.solved)bump('nope');nopeCell=i;msg=why||'';render();setTimeout(()=>{nopeCell=-1;render()},380)}
 function reveal(){if(st.solved)return;if(!confirm('Reveal the finished quilt? That ends this puzzle'+(mode==='daily'?', and today won\'t count toward your streak.':'.')))return;
   snap();st.board=P.sol.slice();st.revealed=true;st.solved=true;stopTimer();persist();showWin()}
 function checkWin(){
@@ -441,7 +443,7 @@ function showWin(){if(mode==="daily"&&!st.revealed&&window.Kitchen)Kitchen.mark(
   $('copyBtn').onclick=e=>{const b=e.currentTarget,ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy result',1500)},fb=()=>{const r=document.createRange();r.selectNodeContents($('shareTxt'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);b.textContent='Selected · copy it'};
     try{navigator.clipboard.writeText(shareText()).then(ok,fb)}catch(err){fb()}};
   if($('nextBtn'))$('nextBtn').onclick=()=>load('endless');
-  if(window.PuzzStats)PuzzStats.finish('hex',shareText(),{mode,revealed:st.revealed?1:0,seconds:st.elapsed,moves:st.log.length});
+  if(window.PuzzStats)PuzzStats.finish('hex',shareText(),{mode,id:P.code||P.iso,revealed:st.revealed?1:0,seconds:st.elapsed,moves:st.log.length,hexes:P.cells.length,c:st.c||{}});
   if(mode==="daily"&&!st.revealed&&window.PuzzStats)PuzzStats.solve('hex',{seconds:st.elapsed,meta:{moves:st.log.length}},w);
   render();
 }
@@ -458,7 +460,7 @@ $('tEndless').onclick=()=>{stopTimer();load('endless')};
 $('newBtn').onclick=()=>{stopTimer();load('endless')};
 $('size').onchange=()=>{stopTimer();load('endless')};
 $('revealBtn').onclick=reveal;
-$('resetBtn').onclick=()=>{if(st.solved||st.board.every((v,i)=>v===P.fixed[i]))return;snap();st.board=P.fixed.slice();render();persist()};
+$('resetBtn').onclick=()=>{if(st.solved||st.board.every((v,i)=>v===P.fixed[i]))return;snap();bump('clear');st.board=P.fixed.slice();render();persist()};
 $('undoBtn').onclick=undo;
 
 function rulesArt(){
