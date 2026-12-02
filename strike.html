@@ -101,7 +101,7 @@ button.t:hover{filter:brightness(1.08)}
 </div>
 <script src="puzz-core.js?v=42c25c62"></script>
 <script src="streak.js?v=b0e29316"></script>
-<script src="stats.js?v=cdecbfbc"></script>
+<script src="stats.js?v=ad9d924d"></script>
 <script>
 // shared helpers (hseed, mulberry, store, dayInfo, esc, fmt, Timer, wireCopy, setTabs, $) come from puzz-core.js
 // shuffle stays here: its argument order is (array, rng), which differs from some other games
@@ -152,6 +152,7 @@ function shareText(){const N=Pz.N,u=st.undos||0;
   return `The Puzz · Strike ${Pz.label}\n${N}×${N} · ⏱ ${fmt(st.elapsed)} · ${u?`${u} undo${u>1?'s':''}`:'no undos'}\n${'🟩'.repeat(N)} every line adds up`}
 function showWin(){if(mode==="daily"&&window.Kitchen)Kitchen.mark("st");const w=$('win');w.hidden=false;w.innerHTML=`<h2>Every line adds up</h2><pre id="shareTxt">${esc(shareText())}</pre><div class="row"><button class="btn primary" id="copyBtn">Copy result</button>${mode==='endless'?'<button class="btn" id="nextBtn">New grid</button>':'<span class="sub">A new grid at midnight.</span>'}</div>`;
   wireCopy($('copyBtn'),shareText,'shareTxt');if($('nextBtn'))$('nextBtn').onclick=()=>load('endless');
+  if(window.PuzzStats)PuzzStats.finish('st',shareText(),{mode,seconds:st.elapsed,undos:st.undos||0});
   if(mode==="daily"&&window.PuzzStats)PuzzStats.solve('st',{seconds:st.elapsed},w)}
 // circle every unstruck number in a finished line; if they're all circled already, clear them
 function keepLine(line){if(st.done)return;const N=Pz.N,k=+line.slice(1),cells=[...Array(N).keys()].map(j=>line[0]==='r'?k*N+j:j*N+k).filter(i=>st.mark[i]!==1);

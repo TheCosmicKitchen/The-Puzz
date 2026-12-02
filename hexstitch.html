@@ -167,7 +167,7 @@ details li svg{flex:none;width:38px;height:38px}
 
 <script src="puzz-core.js?v=42c25c62"></script>
 <script src="streak.js?v=b0e29316"></script>
-<script src="stats.js?v=cdecbfbc"></script>
+<script src="stats.js?v=ad9d924d"></script>
 <script>
 // ---- Hexstitch engine: seeded generator + uniqueness solver ----
 const DIRS = [[1,0],[1,-1],[0,-1],[-1,0],[-1,1],[0,1]];
@@ -441,6 +441,7 @@ function showWin(){if(mode==="daily"&&!st.revealed&&window.Kitchen)Kitchen.mark(
   $('copyBtn').onclick=e=>{const b=e.currentTarget,ok=()=>{b.textContent='Copied';setTimeout(()=>b.textContent='Copy result',1500)},fb=()=>{const r=document.createRange();r.selectNodeContents($('shareTxt'));const sl=getSelection();sl.removeAllRanges();sl.addRange(r);b.textContent='Selected · copy it'};
     try{navigator.clipboard.writeText(shareText()).then(ok,fb)}catch(err){fb()}};
   if($('nextBtn'))$('nextBtn').onclick=()=>load('endless');
+  if(window.PuzzStats)PuzzStats.finish('hex',shareText(),{mode,revealed:st.revealed?1:0,seconds:st.elapsed,moves:st.log.length});
   if(mode==="daily"&&!st.revealed&&window.PuzzStats)PuzzStats.solve('hex',{seconds:st.elapsed,meta:{moves:st.log.length}},w);
   render();
 }
