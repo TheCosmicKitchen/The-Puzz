@@ -92,6 +92,7 @@ h1 span{color:var(--f1)}
   header{flex-wrap:nowrap;align-items:center}header>div:first-child{min-width:0}
   .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .play{padding:8px}
+  header .tabs button{padding:6px 9px;font-size:13px}header .ib.hb{width:34px;min-height:34px;padding:0;justify-content:center}header .ib.hb .lbl{display:none}header .hdr-r{gap:5px}
 }
 .frag{display:inline-flex;padding:5px;border-radius:9px;border:1.5px solid var(--felt);background:var(--bg)}
 .frag.ok{opacity:.4;filter:grayscale(1)}.frag.bad{border-color:var(--bad);border-width:2.5px}
@@ -126,6 +127,11 @@ details li svg{flex:none;width:44px;height:44px}
   border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;font:600 9.5px var(--display);cursor:pointer}
 .ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .ib:hover{border-color:var(--ink)}
+.rail .clr{margin-top:auto}
+/* Peek and Reveal sit up by the Daily / Endless switch */
+.hdr-r{display:flex;align-items:center;gap:6px}
+.ib.hb{width:auto;min-height:36px;flex-direction:row;gap:5px;padding:0 10px;font-size:12px;border-radius:999px}
+.ib.hb svg{width:16px;height:16px}
 .ib[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 .ib:disabled{opacity:.4;cursor:default}.ib:disabled:hover{border-color:var(--line)}
 .ib .badge:not(:empty){position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--ink);color:var(--surface);font-size:10px;line-height:17px}
@@ -162,7 +168,6 @@ details li svg{flex:none;width:44px;height:44px}
 .board .radial .opt.act{border-color:var(--line);border-width:2px}
 .radial .opt.act{width:38px;height:38px;margin:-19px 0 0 -19px}
 .radial .opt.act svg{width:18px;height:18px;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
-.radial .opt.act.broom{width:32px;height:32px;margin:-16px 0 0 -16px}.radial .opt.act.broom svg{width:16px;height:16px}
 .radial .opt .nd{position:absolute;bottom:3px;width:5px;height:5px;border-radius:50%;background:var(--muted)}
 .radial .lab{position:absolute;white-space:nowrap;font:600 11px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted);transform:translate(-50%,-50%)}
 .stamp .radial .opt{border-width:2.5px;border-color:var(--ink)}
@@ -188,9 +193,13 @@ details li svg{flex:none;width:44px;height:44px}
       <h1>Shadow<span>box</span></h1>
       <div class="sub" id="sub"></div>
     </div>
-    <div class="tabs" role="group" aria-label="Mode">
-      <button id="tDaily" aria-pressed="true">Daily</button>
-      <button id="tEndless" aria-pressed="false">Endless</button>
+    <div class="hdr-r">
+      <button class="ib hb" id="peekBtn" title="Peek: pin one correct piece"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg><span class="lbl">Peek</span><span class="badge" id="peekN"></span></button>
+      <button class="ib hb" id="revealBtn" title="Show the finished box"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span class="lbl">Reveal</span></button>
+      <div class="tabs" role="group" aria-label="Mode">
+        <button id="tDaily" aria-pressed="true">Daily</button>
+        <button id="tEndless" aria-pressed="false">Endless</button>
+      </div>
     </div>
   </header>
   <div class="bar">
@@ -209,8 +218,7 @@ details li svg{flex:none;width:44px;height:44px}
         <button class="sw" id="toolSw" role="switch" aria-checked="false" aria-label="Stamp: the wheel places pieces (off: pen, writes notes)" title="Tap a square: the pen writes notes, the stamp places pieces"><span class="s-pen"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Pen</span><span class="s-stamp"><svg viewBox="0 0 24 24"><path d="M9 4h6v4c0 2-2 3-2 5h5a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2h5c0-2-2-3-2-5z"/><path d="M5 20h14"/></svg>Stamp</span></button>
         <button class="ib" id="eraseBtn" aria-pressed="false" title="Erase: tap squares to empty them"><svg viewBox="0 0 24 24"><path d="M8 20h12M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/><path d="M9 11l4.5 4.5"/></svg>Erase</button>
         <button class="ib" id="undoBtn" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
-        <button class="ib" id="peekBtn" title="Peek: pin one correct piece"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Peek<span class="badge" id="peekN"></span></button>
-        <button class="ib" id="revealBtn" title="Show the finished box"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Reveal</button>
+        <button class="ib clr" id="resetBtn" title="Clear all: empty every square and note (Undo brings it back)"><svg viewBox="0 0 24 24"><path d="M19 3l-7 8"/><path d="M10 10l4 4"/><path d="M4 21c1-5 3-8 6-10l4 4c-2 3-5 5-10 6z"/><path d="M7 18l2-2M9.5 19.5l1.5-1.5"/></svg>Clear</button>
       </div>
     </div>
     <div class="patchbox"><div id="patchBox"><div class="ph" id="patchHead">Patches</div><div class="patches" id="patches"></div></div>
@@ -226,7 +234,7 @@ details li svg{flex:none;width:44px;height:44px}
       <li><svg viewBox="-24 -24 48 48" id="r7"></svg><span><b>Fragments.</b> A small snapshot of the finished box, the right way up. Each filled square shows a shape, a colour, or both, and dotted squares can hold anything. That exact arrangement appears somewhere in the box.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r3"></svg><span><b>Sets.</b> A dashed area on the board holds exactly the shapes on its tag, in any order.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r4"></svg><span><b>Tally.</b> A number at the end of a row or column says how many pieces in that line have that colour or shape. A 0 means none.</span></li>
-      <li><svg viewBox="-24 -24 48 48" id="r8"></svg><span><b>Notes and stamps.</b> Tap a square and a wheel opens: shapes on top, colours below. With the <b>Pen</b>, tap as many as you like and confirm with ✓ to keep them as notes. Slide the switch to <b>Stamp</b> and tap one shape and one colour to place that piece. Tap a placed piece to swap it. When a square's notes are down to exactly one shape and one colour, press and hold it to stamp that piece. You can also hold and slide through the wheel; a strand of yarn shows where you're heading. The broom clears the square; tap well away from the wheel to close it with no changes.</span></li>
+      <li><svg viewBox="-24 -24 48 48" id="r8"></svg><span><b>Notes and stamps.</b> Tap a square and a wheel opens: shapes on top, colours below. With the <b>Pen</b>, tap as many as you like and confirm with ✓ to keep them as notes. Slide the switch to <b>Stamp</b> and tap one shape and one colour to place that piece. Tap a placed piece to swap it. When a square's notes are down to exactly one shape and one colour, press and hold it to stamp that piece. You can also hold and slide through the wheel; a strand of yarn shows where you're heading. Erase clears a square; tap well away from the wheel to close it with no changes.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r6"></svg><span><b>Peek</b> pins one correct piece for you. Your result shows how many peeks you used.</span></li>
     </ul>
   </details>
@@ -510,7 +518,7 @@ function render(){
   patchPanel();
   $('eraseBtn').setAttribute('aria-pressed',erasing);$('eraseBtn').disabled=$('undoBtn').disabled=!!st.solved;
   if(!st.solved)$('undoBtn').disabled=!(st.hist&&st.hist.length);$('svg').classList.toggle('erasing',erasing);
-  $('peekN').textContent=st.peeks.length||'';
+  $('peekN').textContent=st.peeks.length||'';$('resetBtn').disabled=!!st.solved||!anyToClear();
   const empty=st.board.filter(v=>v<0).length;
   $('hint').textContent=st.solved?'':erasing?'Erasing · tap a square to empty it, or tap Erase again to stop':empty?`${empty} squares to fill · tap a square to ${tool==='stamp'?'stamp a piece':'write notes'}`:(P&&P.clues.some(c=>c.t!=='f'&&status(c)==='bad')?'The box is full, but a clue is broken. Look for red.':'The box is full, but the colour patches don’t match the set beside the board.');
 }
@@ -557,7 +565,7 @@ function setErasing(on){erasing=on;render()}
 function placeAt(i){
   if(st.solved)return;if(P.pinned[i]){flash(i);return}
   const cur=st.board[i];
-  if(erasing){if(cur>=0){snap();st.board[i]=-1;render();persist()}else if(st.notes[i]){snap();st.notes[i]=0;render();persist()}return}
+  if(erasing){if(cur>=0||st.notes[i]){snap();st.board[i]=-1;st.notes[i]=0;render();persist()}return}   // empties the piece and the notes
   down=null;openWheel(i);   // one tap opens the wheel and it stays open for taps
 }
 function flash(i){nope=i;render();setTimeout(()=>{nope=-1;render()},380)}
@@ -606,14 +614,15 @@ const HOLD=140,HOLD_TOUCH=300;   // on touch a slightly longer hold, so a swipe 
 let wStamp=false;
 const canWheel=i=>!st.solved&&!P.pinned[i];
 function markOpen(){const g=wheelAt>=0&&$('svg').querySelector(`[data-i="${wheelAt}"]`);if(g)g.classList.add('open')}
-const BROOM='<svg viewBox="0 0 24 24"><path d="M19 3l-7 8"/><path d="M10 10l4 4"/><path d="M4 21c1-5 3-8 6-10l4 4c-2 3-5 5-10 6z"/><path d="M7 18l2-2M9.5 19.5l1.5-1.5"/></svg>',
-  CHECK='<svg viewBox="-8 -8 16 16"><path d="M-5,0.5L-1.5,4L5,-4"/></svg>';
+const CHECK='<svg viewBox="-8 -8 16 16"><path d="M-5,0.5L-1.5,4L5,-4"/></svg>';
 let pend=0,wReach=0;   // wReach: how far from the wheel's middle a tap still counts as a near-miss   // pen notes tapped in the open wheel, kept until the check
-function openWheel(i){wheelAt=i;picks={};hot=null;eatClick=true;pend=st.notes[i];wStamp=tool==='stamp'||st.board[i]>=0;$('board').classList.toggle('stamp',wStamp);
+// the pen on a placed piece starts from blank notes: whatever it writes replaces the piece (and any old notes)
+const baseNotes=i=>st.board[i]>=0?0:st.notes[i];
+function openWheel(i){wheelAt=i;picks={};hot=null;eatClick=true;pend=baseNotes(i);wStamp=tool==='stamp';$('board').classList.toggle('stamp',wStamp);
   const base=$('svg').querySelector(`[data-i="${i}"] .base`),b=$('board').getBoundingClientRect(),r=base.getBoundingClientRect();
   // shapes with no colour along the top, colours with no shape along the bottom. Pen: they're notes. Stamp: one
   // shape and one colour (two taps, or one slide through both) make the piece.
-  const k=P.U?P.N:4,m=st.notes[i],p=st.board[i],D=Math.PI/180,opts=[],R=k===3?96:106,bt=58,span=180/k;
+  const k=P.U?P.N:4,m=wStamp?st.notes[i]:pend,p=st.board[i],D=Math.PI/180,opts=[],R=k===3?96:106,bt=58,span=180/k;
   for(let v=0;v<k;v++)opts.push({k:'s',v,a:(-180+span*(v+.5))*D});for(let v=0;v<k;v++)opts.push({k:'c',v,a:span*(k-v-.5)*D});
   const pad=R+bt/2+10,padY=R+bt/2+8;wReach=R+bt/2+40;
   const x=Math.max(pad,Math.min(b.width-pad,r.left+r.width/2-b.left)),y=Math.max(padY,Math.min(b.height-padY,r.top+r.height/2-b.top));
@@ -622,16 +631,14 @@ function openWheel(i){wheelAt=i;picks={};hot=null;eatClick=true;pend=st.notes[i]
       {noted=!!(m>>(o.k==='s'?o.v:o.v+4)&1);on=wStamp?p>=0&&(o.k==='s'?(p&3):(p>>2))===o.v:noted;label=o.k==='s'?SN[o.v]:CN[o.v];
         face=o.k==='s'?`<svg viewBox="-12 -12 24 24">${glyph(o.v,7.5,'ink')}</svg>`:`<span class="swatch" style="background:var(--f${o.v})"></span>`}
       return `<button class="opt${o.k==='p'?' pp':''}" data-k="${o.k}" data-v="${o.v}" data-a="${o.a}" aria-pressed="${on}" aria-label="${label}" style="--x:${(R*Math.cos(o.a)).toFixed(1)}px;--y:${(R*Math.sin(o.a)).toFixed(1)}px">${face}${wStamp&&noted?'<span class="nd"></span>':''}</button>`}).join('')
-    +`<button class="opt mid" data-k="ok" aria-label="${wStamp?'Close':'Done: keep these notes'}" style="--x:0px;--y:0px"></button>`
-    // the broom, tucked just under the middle (away from the shapes and colours), clears the notes (pen) or lifts the piece off (stamp)
-    +`<button class="opt act broom" data-k="broom" aria-label="${wStamp?'Lift the piece off':'Clear all notes'}" style="--x:0px;--y:${wStamp?46:38}px">${BROOM}</button>`;
+    +`<button class="opt mid" data-k="ok" aria-label="${wStamp?'Close':'Done: keep these notes'}" style="--x:0px;--y:0px"></button>`;
   midFace();rad.classList.add('on');$('scrim').classList.add('on');markOpen();yarnStart();
   try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(8)}catch(e){}}
 function closeWheel(){if(wheelAt<0)return;const g=$('svg').querySelector('.cell.open');if(g)g.classList.remove('open');
   wheelAt=-1;picks={};hot=null;holding=false;$('radial').classList.remove('on');$('radial').innerHTML='';$('scrim').classList.remove('on');$('board').classList.toggle('stamp',tool==='stamp');yarnStop()}
 // the middle button: pen = clear the notes; stamp = a preview of the piece you're heading for (tap it to lift the piece off)
 function midFace(){const mid=$('radial').querySelector('.mid');if(!mid)return;
-  if(!wStamp){mid.innerHTML=CHECK;mid.classList.toggle('dirty',pend!==st.notes[wheelAt]);return}
+  if(!wStamp){mid.innerHTML=CHECK;mid.classList.toggle('dirty',pend!==baseNotes(wheelAt));return}
   const s_=picks.s?+picks.s.dataset.v:-1,c=picks.c?+picks.c.dataset.v:-1;
   mid.innerHTML=`<svg viewBox="-26 -26 52 52"><rect x="-22" y="-22" width="44" height="44" rx="8" ${c>=0?`class="c${c}"`:'fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"'}/>${s_>=0?glyph(s_,11,c>=0?'gly':'ink'):''}</svg>`}
 // passing over (or tapping) a shape, then a colour, keeps one of each; a later one of the same kind takes over
@@ -658,7 +665,7 @@ function yarnDraw(){const y=$('yarn');if(!y)return;const b=$('board').getBoundin
     aim=`<line class="aim" x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" style="stroke:${col}"/>`}
   const end=P_[P_.length-1];
   y.innerHTML=aim+(d?`<path class="strand" d="${d}" style="stroke:${col}"/><path class="twist" d="${d}"/>`:'')+(end?`<circle class="knot" cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="6" style="fill:${col}"/>`:'')}
-function toggleNotes(i,list){if(!list.length)return;snap();list.forEach(o=>{st.notes[i]^=1<<(+o.dataset.v+(o.dataset.k==='c'?4:0))});render();persist()}
+function toggleNotes(i,list){if(!list.length)return;snap();st.notes[i]=baseNotes(i);st.board[i]=-1;list.forEach(o=>{st.notes[i]^=1<<(+o.dataset.v+(o.dataset.k==='c'?4:0))});render();persist()}
 function stampAt(i,p){
   if(st.board[i]===p)return;
   if(remaining()[p]<=0){closeWheel();shakeAt(st.board.flatMap((v,k)=>v===p?[k]:[]));return}   // already on the board: leave it, and shake it so it's easy to find
@@ -667,9 +674,7 @@ function stampAt(i,p){
   st.board[i]=p;st.log.push(i);last=i;erasing=false;check();render();persist()}
 function stampPicks(){const i=wheelAt,p=+picks.c.dataset.v*4+ +picks.s.dataset.v;closeWheel();stampAt(i,p)}
 function tapOpt(o){const i=wheelAt,k=o.dataset.k;
-  if(k==='broom'){const stp=wStamp;closeWheel();
-    if(stp){if(st.board[i]>=0){snap();st.board[i]=-1;render();persist()}}else if(st.notes[i]){snap();st.notes[i]=0;render();persist()}return}
-  if(k==='ok'){const n=pend;closeWheel();if(!wStamp&&n!==st.notes[i]){snap();st.notes[i]=n;render();persist()}return}
+  if(k==='ok'){const n=pend;closeWheel();if(!wStamp&&n!==baseNotes(i)){snap();st.board[i]=-1;st.notes[i]=n;render();persist()}return}
   if(wStamp){pickOver(o);if(picks.s&&picks.c)stampPicks();return}   // two taps: a shape and a colour, either order
   pend^=1<<(+o.dataset.v+(k==='c'?4:0));o.setAttribute('aria-pressed',!!(pend>>(+o.dataset.v+(k==='c'?4:0))&1));midFace()}
 function openNow(i){clearTimeout(holdT);holding=true;openWheel(i)}
@@ -681,9 +686,10 @@ function holdFire(i){const p=readyPiece(i);if(p<0){openNow(i);return}
   clearTimeout(holdT);downCell=-1;eatClick=true;stampAt(i,p)}
 function setTool(t){tool=t;closeWheel();$('toolSw').setAttribute('aria-checked',t==='stamp');render()}
 $('toolSw').onclick=()=>setTool(tool==='pen'?'stamp':'pen');
-$('board').addEventListener('contextmenu',e=>{e.preventDefault();const g=e.target.closest('.cell');
+let downPT='mouse';
+$('board').addEventListener('contextmenu',e=>{e.preventDefault();if(downPT!=='mouse')return;const g=e.target.closest('.cell');
   if(g&&canWheel(+g.dataset.i)){clearTimeout(holdT);down=null;closeWheel();openWheel(+g.dataset.i)}});
-$('board').addEventListener('pointerdown',e=>{if(e.button===2)return;
+$('board').addEventListener('pointerdown',e=>{downPT=e.pointerType;if(e.button===2)return;
   const o=e.target.closest('.radial .opt');if(o){eatClick=true;tapOpt(o);return}   // wheel open: tap marks one by one
   if(wheelAt>=0){eatClick=true;if(pastWheel(e))closeWheel();return}                   // a tap well outside closes it, changing nothing; a near-miss does nothing
   eatClick=false;const g=e.target.closest('.cell');if(!g)return;const i=+g.dataset.i;if(!canWheel(i))return;
@@ -715,6 +721,9 @@ $('undoBtn').onclick=undo;
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
 $('peekBtn').onclick=peek;
 $('revealBtn').onclick=reveal;
+function anyToClear(){return st.board.some((v,i)=>v>=0&&!P.pinned[i])||st.notes.some(Boolean)}
+$('resetBtn').onclick=()=>{if(st.solved||!anyToClear())return;closeWheel();snap();
+  st.board=st.board.map((v,i)=>P.pinned[i]?v:-1);st.notes=st.notes.map(()=>0);render();persist()};
 $('tDaily').onclick=()=>{stopTimer();load('daily');if(st.started&&!st.solved)startTimer()};
 $('tEndless').onclick=()=>{stopTimer();load('endless')};
 $('newBtn').onclick=()=>{stopTimer();load('endless')};
