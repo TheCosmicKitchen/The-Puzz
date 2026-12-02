@@ -174,12 +174,6 @@ details li svg{flex:none;width:44px;height:44px}
 .stamp .radial .opt .ink{stroke-width:3}
 .stamp .radial .opt.mid{width:52px;height:52px;margin:-26px 0 0 -26px;border-style:solid;background:var(--bg)}
 .stamp .radial .opt.mid svg{width:40px;height:40px}
-/* yarn: the strand your finger draws, and a dotted line to where it's heading */
-.yarn{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;overflow:visible}
-.yarn .strand{fill:none;stroke-width:6;stroke-linecap:round;stroke-linejoin:round;opacity:.85}
-.yarn .twist{fill:none;stroke:var(--surface);stroke-width:1.6;stroke-dasharray:1.5 5;stroke-linecap:round;opacity:.7}
-.yarn .aim{stroke-width:2.5;stroke-dasharray:2 6;stroke-linecap:round}
-.yarn .knot{stroke:var(--surface);stroke-width:2}
 </style>
 
 <link rel="stylesheet" href="puzz-feel.css?v=afefd904">
@@ -234,7 +228,7 @@ details li svg{flex:none;width:44px;height:44px}
       <li><svg viewBox="-24 -24 48 48" id="r7"></svg><span><b>Fragments.</b> A small snapshot of the finished box, the right way up. Each filled square shows a shape, a colour, or both, and dotted squares can hold anything. That exact arrangement appears somewhere in the box.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r3"></svg><span><b>Sets.</b> A dashed area on the board holds exactly the shapes on its tag, in any order.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r4"></svg><span><b>Tally.</b> A number at the end of a row or column says how many pieces in that line have that colour or shape. A 0 means none.</span></li>
-      <li><svg viewBox="-24 -24 48 48" id="r8"></svg><span><b>Notes and stamps.</b> Tap a square and a wheel opens: shapes on top, colours below. With the <b>Pen</b>, tap as many as you like and confirm with ✓ to keep them as notes. Slide the switch to <b>Stamp</b> and tap one shape and one colour to place that piece. Tap a placed piece to swap it. When a square's notes are down to exactly one shape and one colour, press and hold it to stamp that piece. You can also hold and slide through the wheel; a strand of yarn shows where you're heading. Erase clears a square; tap well away from the wheel to close it with no changes.</span></li>
+      <li><svg viewBox="-24 -24 48 48" id="r8"></svg><span><b>Notes and stamps.</b> Tap a square and a wheel opens: shapes on top, colours below. With the <b>Pen</b>, tap as many as you like and confirm with ✓ to keep them as notes. Slide the switch to <b>Stamp</b> and tap one shape and one colour to place that piece. Tap a placed piece to swap it. When a square's notes are down to exactly one shape and one colour, press and hold it to stamp that piece. Erase clears a square; tap well away from the wheel to close it with no changes.</span></li>
       <li><svg viewBox="-24 -24 48 48" id="r6"></svg><span><b>Peek</b> pins one correct piece for you. Your result shows how many peeks you used.</span></li>
     </ul>
   </details>
@@ -608,9 +602,9 @@ function tick(){$('timer').textContent=fmt(st.elapsed||0)}
 // ---- the wheel: hold a square (or start sliding from it) for colourless shapes (top) and shapeless colours (bottom).
 // Pen writes notes; Stamp places the piece. One slide can pick a shape then a colour. Picking goes by the direction
 // you slide from where you pressed, so a quick flick works and letting go without sliding never picks anything.
-let tool='pen',wheelAt=-1,picks={},hot=null,holdT=null,downCell=-1,down=null,holding=false,eatClick=false;
-const HOLD=140,HOLD_TOUCH=300;   // on touch a slightly longer hold, so a swipe has time to become a scroll
-// a placed piece always gets the stamp wheel (notes under a piece mean nothing), so holding it swaps it for another
+let tool='pen',wheelAt=-1,picks={},hot=null,holdT=null,downCell=-1,down=null,eatClick=false;
+const HOLD=350,HOLD_TOUCH=350;   // a press this long is a hold (stamps a ready note); anything shorter is a tap
+// the Stamp wheel places pieces; the Pen wheel writes notes (on a placed piece, the notes replace it)
 let wStamp=false;
 const canWheel=i=>!st.solved&&!P.pinned[i];
 function markOpen(){const g=wheelAt>=0&&$('svg').querySelector(`[data-i="${wheelAt}"]`);if(g)g.classList.add('open')}
@@ -632,40 +626,17 @@ function openWheel(i){wheelAt=i;picks={};hot=null;eatClick=true;pend=baseNotes(i
         face=o.k==='s'?`<svg viewBox="-12 -12 24 24">${glyph(o.v,7.5,'ink')}</svg>`:`<span class="swatch" style="background:var(--f${o.v})"></span>`}
       return `<button class="opt${o.k==='p'?' pp':''}" data-k="${o.k}" data-v="${o.v}" data-a="${o.a}" aria-pressed="${on}" aria-label="${label}" style="--x:${(R*Math.cos(o.a)).toFixed(1)}px;--y:${(R*Math.sin(o.a)).toFixed(1)}px">${face}${wStamp&&noted?'<span class="nd"></span>':''}</button>`}).join('')
     +`<button class="opt mid" data-k="ok" aria-label="${wStamp?'Close':'Done: keep these notes'}" style="--x:0px;--y:0px"></button>`;
-  midFace();rad.classList.add('on');$('scrim').classList.add('on');markOpen();yarnStart();
+  midFace();rad.classList.add('on');$('scrim').classList.add('on');markOpen();
   try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(8)}catch(e){}}
 function closeWheel(){if(wheelAt<0)return;const g=$('svg').querySelector('.cell.open');if(g)g.classList.remove('open');
-  wheelAt=-1;picks={};hot=null;holding=false;$('radial').classList.remove('on');$('radial').innerHTML='';$('scrim').classList.remove('on');$('board').classList.toggle('stamp',tool==='stamp');yarnStop()}
+  wheelAt=-1;picks={};hot=null;$('radial').classList.remove('on');$('radial').innerHTML='';$('scrim').classList.remove('on');$('board').classList.toggle('stamp',tool==='stamp')}
 // the middle button: pen = clear the notes; stamp = a preview of the piece you're heading for (tap it to lift the piece off)
 function midFace(){const mid=$('radial').querySelector('.mid');if(!mid)return;
   if(!wStamp){mid.innerHTML=CHECK;mid.classList.toggle('dirty',pend!==baseNotes(wheelAt));return}
   const s_=picks.s?+picks.s.dataset.v:-1,c=picks.c?+picks.c.dataset.v:-1;
   mid.innerHTML=`<svg viewBox="-26 -26 52 52"><rect x="-22" y="-22" width="44" height="44" rx="8" ${c>=0?`class="c${c}"`:'fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"'}/>${s_>=0?glyph(s_,11,c>=0?'gly':'ink'):''}</svg>`}
-// passing over (or tapping) a shape, then a colour, keeps one of each; a later one of the same kind takes over
+// in the stamp wheel, tapping a shape and a colour keeps one of each; a later one of the same kind takes over
 function pickOver(o){if(!o)return;const k=o.dataset.k;if(picks[k]===o)return;picks[k]&&picks[k].classList.remove('picked');picks[k]=o;o.classList.add('picked');midFace()}
-function optAt(x,y){if(wheelAt<0||!down)return null;const dx=x-down.x,dy=y-down.y;if(Math.hypot(dx,dy)<24)return null;
-  const a=Math.atan2(dy,dx);let best=null,bd=9;
-  $('radial').querySelectorAll('.opt:not(.mid):not(.act)').forEach(o=>{const d=Math.abs(Math.atan2(Math.sin(a-o.dataset.a),Math.cos(a-o.dataset.a)));if(d<bd){bd=d;best=o}});return best}
-// ---- yarn: a strand follows your finger from where you pressed, and a dotted line runs from the wheel's middle to
-// the mark or piece you're heading for, in that piece's colour ----
-let yarnPts=[];
-function yarnStart(){yarnStop();if(!down)return;const y=document.createElementNS('http://www.w3.org/2000/svg','svg');y.id='yarn';y.setAttribute('class','yarn');$('board').appendChild(y);
-  const b=$('board').getBoundingClientRect();yarnPts=[[down.x-b.left,down.y-b.top]];yarnDraw()}
-function yarnStop(){const y=$('yarn');if(y)y.remove();yarnPts=[]}
-function yarnAdd(x,y){if(!$('yarn'))return;const b=$('board').getBoundingClientRect(),q=[x-b.left,y-b.top],l=yarnPts[yarnPts.length-1];
-  if(l&&Math.hypot(q[0]-l[0],q[1]-l[1])<3)return;yarnPts.push(q);if(yarnPts.length>60)yarnPts.shift();yarnDraw()}
-function yarnDraw(){const y=$('yarn');if(!y)return;const b=$('board').getBoundingClientRect(),rad=$('radial'),rc=rad.getBoundingClientRect();
-  const o=hot,col=o?(o.dataset.k==='c'?`var(--f${o.dataset.v})`:'var(--ink)'):'var(--muted)';
-  y.setAttribute('viewBox',`0 0 ${b.width} ${b.height}`);
-  // a smooth strand through the points (midpoint curves)
-  let d='';const P_=yarnPts;if(P_.length){d=`M${P_[0][0].toFixed(1)},${P_[0][1].toFixed(1)}`;
-    for(let j=1;j<P_.length-1;j++){const mx=(P_[j][0]+P_[j+1][0])/2,my=(P_[j][1]+P_[j+1][1])/2;d+=`Q${P_[j][0].toFixed(1)},${P_[j][1].toFixed(1)} ${mx.toFixed(1)},${my.toFixed(1)}`}
-    if(P_.length>1){const l=P_[P_.length-1];d+=`L${l[0].toFixed(1)},${l[1].toFixed(1)}`}}
-  let aim='';if(o){const ob=o.getBoundingClientRect(),cx=rc.left-b.left,cy=rc.top-b.top,ex=ob.left+ob.width/2-b.left,ey=ob.top+ob.height/2-b.top;
-    aim=`<line class="aim" x1="${cx.toFixed(1)}" y1="${cy.toFixed(1)}" x2="${ex.toFixed(1)}" y2="${ey.toFixed(1)}" style="stroke:${col}"/>`}
-  const end=P_[P_.length-1];
-  y.innerHTML=aim+(d?`<path class="strand" d="${d}" style="stroke:${col}"/><path class="twist" d="${d}"/>`:'')+(end?`<circle class="knot" cx="${end[0].toFixed(1)}" cy="${end[1].toFixed(1)}" r="6" style="fill:${col}"/>`:'')}
-function toggleNotes(i,list){if(!list.length)return;snap();st.notes[i]=baseNotes(i);st.board[i]=-1;list.forEach(o=>{st.notes[i]^=1<<(+o.dataset.v+(o.dataset.k==='c'?4:0))});render();persist()}
 function stampAt(i,p){
   if(st.board[i]===p)return;
   if(remaining()[p]<=0){closeWheel();shakeAt(st.board.flatMap((v,k)=>v===p?[k]:[]));return}   // already on the board: leave it, and shake it so it's easy to find
@@ -677,7 +648,7 @@ function tapOpt(o){const i=wheelAt,k=o.dataset.k;
   if(k==='ok'){const n=pend;closeWheel();if(!wStamp&&n!==baseNotes(i)){snap();st.board[i]=-1;st.notes[i]=n;render();persist()}return}
   if(wStamp){pickOver(o);if(picks.s&&picks.c)stampPicks();return}   // two taps: a shape and a colour, either order
   pend^=1<<(+o.dataset.v+(k==='c'?4:0));o.setAttribute('aria-pressed',!!(pend>>(+o.dataset.v+(k==='c'?4:0))&1));midFace()}
-function openNow(i){clearTimeout(holdT);holding=true;openWheel(i)}
+function openNow(i){clearTimeout(holdT);openWheel(i)}
 // notes down to exactly one shape and one colour on an empty square: that's the piece a hold will stamp
 function readyPiece(i){const m=st.notes[i],sh=m&15,co=m>>4&15;
   if(st.board[i]>=0||!sh||!co||(sh&sh-1)||(co&co-1))return -1;return Math.log2(co)*4+Math.log2(sh)}
@@ -694,20 +665,12 @@ $('board').addEventListener('pointerdown',e=>{downPT=e.pointerType;if(e.button==
   if(wheelAt>=0){eatClick=true;if(pastWheel(e))closeWheel();return}                   // a tap well outside closes it, changing nothing; a near-miss does nothing
   eatClick=false;const g=e.target.closest('.cell');if(!g)return;const i=+g.dataset.i;if(!canWheel(i))return;
   downCell=i;down={x:e.clientX,y:e.clientY};holdT=setTimeout(()=>holdFire(i),e.pointerType==='touch'?HOLD_TOUCH:HOLD)});
-// Scrolling: the board lets the page scroll up and down (touch-action:pan-y). On touch, a drag that starts up or down
-// before the wheel opens is a scroll; a short hold, or a sideways start, opens the wheel, and from then on the
-// touchmove below stops the page moving so the slide goes to the wheel. With a mouse any slide opens it at once.
-$('board').addEventListener('touchmove',e=>{if(holding||wheelAt>=0)e.preventDefault()},{passive:false});
-addEventListener('pointermove',e=>{
-  if(!holding){if(downCell>=0&&wheelAt<0){const dx=e.clientX-down.x,dy=e.clientY-down.y;
-      if(Math.hypot(dx,dy)>8){if(e.pointerType!=='touch')openNow(downCell);else{clearTimeout(holdT);downCell=-1}}}   // on touch, moving before the hold = a scroll
-    if(!holding)return}   // the move that opens it can pick too
-  const o=optAt(e.clientX,e.clientY);if(o!==hot){hot&&hot.classList.remove('hot');hot=o;hot&&hot.classList.add('hot')}pickOver(o);yarnAdd(e.clientX,e.clientY);yarnDraw()});
-addEventListener('pointerup',e=>{clearTimeout(holdT);const was=downCell;downCell=-1;if(!holding)return;
-  holding=false;pickOver(optAt(e.clientX,e.clientY));hot&&hot.classList.remove('hot');hot=null;
-  if(wStamp){if(picks.s&&picks.c)stampPicks();else yarnStop();return}   // only one (or none) picked: the wheel stays open for taps
-  const got=[picks.s,picks.c].filter(Boolean);if(got.length){closeWheel();toggleNotes(was,got)}else yarnStop()});
-addEventListener('pointercancel',()=>{clearTimeout(holdT);downCell=-1;holding=false;yarnStop()});
+// The wheel is tap only: tap a square to open it, then tap marks. Moving before a hold fires cancels the hold, so a
+// drag on the board scrolls the page (touch-action:pan-y); while the wheel is open the page holds still.
+$('board').addEventListener('touchmove',e=>{if(wheelAt>=0)e.preventDefault()},{passive:false});
+addEventListener('pointermove',e=>{if(downCell>=0&&wheelAt<0&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>8){clearTimeout(holdT);downCell=-1}});
+addEventListener('pointerup',()=>{clearTimeout(holdT);downCell=-1});
+addEventListener('pointercancel',()=>{clearTimeout(holdT);downCell=-1});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeWheel()});
 function pastWheel(e){const r=$('radial').getBoundingClientRect();return Math.hypot(e.clientX-r.left,e.clientY-r.top)>wReach}
 // with the wheel open, a tap off the board only closes it (or, as a near-miss, does nothing): it never presses what it lands on
