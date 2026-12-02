@@ -43,7 +43,7 @@ h1 span{color:var(--f1)}
 .btn:hover{border-color:var(--ink)}
 .btn.primary{background:var(--ink);color:var(--surface);border-color:var(--ink)}
 :focus-visible{outline:2.5px solid var(--f1);outline-offset:2px}
-.board{position:relative;background:var(--surface);border-radius:18px;padding:12px;touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
+.board{position:relative;touch-action:pan-y pinch-zoom;-webkit-touch-callout:none;user-select:none;-webkit-user-select:none}
 .board svg{display:block;width:100%;height:auto;max-height:64vh;user-select:none;-webkit-user-select:none}
 .cell{cursor:pointer}
 .cell .base{fill:var(--bg);stroke:var(--line);stroke-width:1}
@@ -88,7 +88,7 @@ h1 span{color:var(--f1)}
   #dailyInfo{display:none}
   header{flex-wrap:nowrap;align-items:center}header>div:first-child{min-width:0}
   .sub{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .board{padding:8px}
+  .play{padding:8px}
 }
 .frag{display:inline-flex;padding:5px;border-radius:9px;border:1.5px solid var(--felt);background:var(--bg)}
 .frag.ok{opacity:.35;border-color:var(--ok)}.frag.bad{border-color:var(--bad);border-width:2.5px}
@@ -113,27 +113,41 @@ details li svg{flex:none;width:44px;height:44px}
 .tools .btn{padding:7px 11px}
 /* notes inside an empty square: colourless shapes on top, shapeless colours below */
 .nt{fill:none;stroke:var(--ink);stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
-/* Pen / Stamp: one switch, a thumb that glides between them */
-.sw{position:relative;display:grid;grid-template-columns:1fr 1fr;width:156px;padding:3px;border:0;border-radius:999px;background:var(--felt);cursor:pointer;
+/* the play card: board with a rail of buttons beside it, patches and fragments underneath */
+.play{background:var(--surface);border-radius:18px;padding:10px;display:flex;flex-direction:column;gap:8px}
+.playrow{display:flex;gap:8px;align-items:stretch}
+.playrow .board{flex:1;min-width:0}
+.rail{flex:none;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:7px;padding-left:8px;border-left:1px solid var(--felt)}
+.rail .timer{font-size:12px;line-height:1.6}
+.ib{position:relative;width:46px;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:4px 0;
+  border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:12px;font:600 9.5px var(--display);cursor:pointer}
+.ib svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib:hover{border-color:var(--ink)}
+.ib[aria-pressed="true"]{background:var(--ink);color:var(--surface);border-color:var(--ink)}
+.ib:disabled{opacity:.4;cursor:default}.ib:disabled:hover{border-color:var(--line)}
+.ib .badge:not(:empty){position:absolute;top:-6px;right:-6px;min-width:17px;height:17px;padding:0 4px;border-radius:9px;background:var(--ink);color:var(--surface);font-size:10px;line-height:17px}
+.play .patchbox{background:none;border-radius:0;padding:8px 0 0;border-top:1px solid var(--felt)}
+/* Pen / Stamp: one upright switch, a thumb that glides between them */
+.sw{position:relative;display:grid;grid-template-rows:1fr 1fr;width:46px;padding:3px;border:0;border-radius:14px;background:var(--felt);cursor:pointer;
   font:600 13px var(--display);color:var(--muted)}
-.sw::before{content:"";position:absolute;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:999px;background:var(--surface);
+.sw::before{content:"";position:absolute;top:3px;left:3px;right:3px;height:calc(50% - 3px);border-radius:11px;background:var(--surface);
   box-shadow:0 1px 4px rgb(0 0 0/.18);transition:transform .22s cubic-bezier(.3,1.25,.5,1),background-color .22s}
-.sw[aria-checked="true"]::before{transform:translateX(100%);background:var(--ink)}
-.sw span{position:relative;display:flex;align-items:center;justify-content:center;gap:6px;padding:6px 0;transition:color .22s}
-.sw svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sw[aria-checked="true"]::before{transform:translateY(100%);background:var(--ink)}
+.sw span{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:5px 0;font-size:9.5px;transition:color .22s}
+.sw svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .sw[aria-checked="false"] .s-pen{color:var(--ink)}
 .sw[aria-checked="true"] .s-stamp{color:var(--surface)}
 @media (prefers-reduced-motion:reduce){.sw::before,.sw span{transition:none}}
 /* the wheel */
-.scrim{position:absolute;inset:0;border-radius:18px;background:none;pointer-events:none;z-index:2}   /* invisible: only catches a tap outside the wheel */
-.scrim.on{pointer-events:auto}
+.scrim{position:absolute;inset:0;border-radius:18px;background:color-mix(in srgb,var(--surface) 70%,transparent);opacity:0;pointer-events:none;z-index:2;border-radius:12px}   /* dims the board and catches taps outside the wheel */
+.scrim.on{opacity:1;pointer-events:auto}
 .radial{position:absolute;width:0;height:0;pointer-events:none;z-index:3;display:none}
 .radial.on{display:block}
-.radial .opt{position:absolute;width:48px;height:48px;margin:-24px 0 0 -24px;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:var(--ink);
+.radial .opt{position:absolute;width:58px;height:58px;margin:-29px 0 0 -29px;border-radius:50%;border:2px solid var(--line);background:var(--surface);color:var(--ink);
   display:flex;align-items:center;justify-content:center;pointer-events:auto;cursor:pointer;padding:0;
   box-shadow:0 2px 8px rgb(0 0 0/.18);transform:translate(var(--x),var(--y));transition:transform .08s}
-.radial .opt svg{width:24px;height:24px}
-.radial .opt .swatch{width:24px;height:24px;border-radius:50%}
+.radial .opt svg{width:38px;height:38px}
+.radial .opt .swatch{width:36px;height:36px;border-radius:50%}
 .radial .opt[aria-pressed="true"]{border-color:var(--ink);border-width:3px;background:var(--felt)}
 .radial .opt.picked{background:var(--ink)}
 .radial .opt.picked .ink{stroke:var(--surface)}
@@ -183,21 +197,22 @@ details li svg{flex:none;width:44px;height:44px}
       <span>seed <b id="seedTxt"></b></span>
     </div>
     <div id="dailyInfo"></div>
-    <div class="row">
-      <button class="btn" id="peekBtn">Peek <span id="peekN"></span></button>
-      <button class="btn" id="resetBtn">Clear all</button>
-      <button class="btn" id="revealBtn" title="Show the finished box">Reveal</button>
-      <span class="timer" id="timer">0:00</span>
+  </div>
+  <section class="play">
+    <div class="playrow">
+      <div class="board" id="board"><svg id="svg" aria-label="Puzzle board"></svg><div class="scrim" id="scrim"></div><div class="radial" id="radial"></div></div>
+      <div class="rail" role="group" aria-label="Tools">
+        <span class="timer" id="timer">0:00</span>
+        <button class="sw" id="toolSw" role="switch" aria-checked="false" aria-label="Stamp: the wheel places pieces (off: pen, writes notes)" title="Tap a square: the pen writes notes, the stamp places pieces"><span class="s-pen"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Pen</span><span class="s-stamp"><svg viewBox="0 0 24 24"><path d="M9 4h6v4c0 2-2 3-2 5h5a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2h5c0-2-2-3-2-5z"/><path d="M5 20h14"/></svg>Stamp</span></button>
+        <button class="ib" id="eraseBtn" aria-pressed="false" title="Erase: tap squares to empty them"><svg viewBox="0 0 24 24"><path d="M8 20h12M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/><path d="M9 11l4.5 4.5"/></svg>Erase</button>
+        <button class="ib" id="undoBtn" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
+        <button class="ib" id="peekBtn" title="Peek: pin one correct piece"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></svg>Peek<span class="badge" id="peekN"></span></button>
+        <button class="ib" id="revealBtn" title="Show the finished box"><svg viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>Reveal</button>
+      </div>
     </div>
-  </div>
-  <section class="patchbox"><div id="patchBox"><div class="ph" id="patchHead">Patches</div><div class="patches" id="patches"></div></div>
-    <div id="fragBox"><div class="ph" id="fragHead">Fragments</div><div class="patches" id="frags"></div></div></section>
-  <div class="board" id="board"><svg id="svg" aria-label="Puzzle board"></svg><div class="scrim" id="scrim"></div><div class="radial" id="radial"></div></div>
-  <div class="tools" role="group" aria-label="Tools">
-    <button class="sw" id="toolSw" role="switch" aria-checked="false" aria-label="Stamp: the wheel places pieces (off: pen, writes notes)" title="Tap a square: the pen writes notes, the stamp places pieces"><span class="s-pen"><svg viewBox="0 0 24 24"><path d="M4 20l1-4L16 5l3 3L8 19z"/><path d="M14 7l3 3"/></svg>Pen</span><span class="s-stamp"><svg viewBox="0 0 24 24"><path d="M9 4h6v4c0 2-2 3-2 5h5a2 2 0 0 1 2 2v2H4v-2a2 2 0 0 1 2-2h5c0-2-2-3-2-5z"/><path d="M5 20h14"/></svg>Stamp</span></button>
-    <button class="btn" id="eraseBtn" aria-pressed="false" title="Erase: tap squares to empty them"><svg viewBox="0 0 24 24"><path d="M8 20h12M5.5 14.5l8-8a2 2 0 0 1 2.8 0l2.2 2.2a2 2 0 0 1 0 2.8L11 19H8z"/><path d="M9 11l4.5 4.5"/></svg>Erase</button>
-    <button class="btn" id="undoBtn" title="Undo (Ctrl+Z)"><svg viewBox="0 0 24 24"><path d="M9 14L4 9l5-5"/><path d="M4 9h10.5a5.5 5.5 0 0 1 0 11H11"/></svg>Undo</button>
-  </div>
+    <div class="patchbox"><div id="patchBox"><div class="ph" id="patchHead">Patches</div><div class="patches" id="patches"></div></div>
+      <div id="fragBox"><div class="ph" id="fragHead">Fragments</div><div class="patches" id="frags"></div></div></div>
+  </section>
   <div class="hint" id="hint"></div>
   <section class="win" id="win" hidden></section>
   <details id="rules">
@@ -492,7 +507,7 @@ function render(){
   patchPanel();
   $('eraseBtn').setAttribute('aria-pressed',erasing);$('eraseBtn').disabled=$('undoBtn').disabled=!!st.solved;
   if(!st.solved)$('undoBtn').disabled=!(st.hist&&st.hist.length);$('svg').classList.toggle('erasing',erasing);
-  $('peekN').textContent=st.peeks.length?`(${st.peeks.length})`:'';
+  $('peekN').textContent=st.peeks.length||'';
   const empty=st.board.filter(v=>v<0).length;
   $('hint').textContent=st.solved?'':erasing?'Erasing · tap a square to empty it, or tap Erase again to stop':empty?`${empty} squares to fill · tap a square to ${tool==='stamp'?'stamp a piece':'write notes'}`:(P&&P.clues.some(c=>c.t!=='f'&&status(c)==='bad')?'The box is full, but a clue is broken. Look for red.':'The box is full, but the colour patches don’t match the set beside the board.');
 }
@@ -591,9 +606,9 @@ function openWheel(i){wheelAt=i;picks={};hot=null;eatClick=true;pend=st.notes[i]
   const base=$('svg').querySelector(`[data-i="${i}"] .base`),b=$('board').getBoundingClientRect(),r=base.getBoundingClientRect();
   // shapes with no colour along the top, colours with no shape along the bottom. Pen: they're notes. Stamp: one
   // shape and one colour (two taps, or one slide through both) make the piece.
-  const k=P.U?P.N:4,m=st.notes[i],p=st.board[i],D=Math.PI/180,opts=[],R=k===3?94:102,bt=50,span=180/k;
+  const k=P.U?P.N:4,m=st.notes[i],p=st.board[i],D=Math.PI/180,opts=[],R=k===3?96:106,bt=58,span=180/k;
   for(let v=0;v<k;v++)opts.push({k:'s',v,a:(-180+span*(v+.5))*D});for(let v=0;v<k;v++)opts.push({k:'c',v,a:span*(k-v-.5)*D});
-  const pad=R+bt/2+10,padY=R+46;wReach=R+bt/2+40;
+  const pad=R+bt/2+10,padY=R+bt/2+8;wReach=R+bt/2+40;
   const x=Math.max(pad,Math.min(b.width-pad,r.left+r.width/2-b.left)),y=Math.max(padY,Math.min(b.height-padY,r.top+r.height/2-b.top));
   const rad=$('radial');rad.style.left=x+'px';rad.style.top=y+'px';rad.style.setProperty('--bt',bt+'px');
   rad.innerHTML=opts.map(o=>{let face,on,label,noted=false;
@@ -602,8 +617,7 @@ function openWheel(i){wheelAt=i;picks={};hot=null;eatClick=true;pend=st.notes[i]
       return `<button class="opt${o.k==='p'?' pp':''}" data-k="${o.k}" data-v="${o.v}" data-a="${o.a}" aria-pressed="${on}" aria-label="${label}" style="--x:${(R*Math.cos(o.a)).toFixed(1)}px;--y:${(R*Math.sin(o.a)).toFixed(1)}px">${face}${wStamp&&noted?'<span class="nd"></span>':''}</button>`}).join('')
     +`<button class="opt mid" data-k="ok" aria-label="${wStamp?'Close':'Done: keep these notes'}" style="--x:0px;--y:0px"></button>`
     // the broom, tucked just under the middle (away from the shapes and colours), clears the notes (pen) or lifts the piece off (stamp)
-    +`<button class="opt act broom" data-k="broom" aria-label="${wStamp?'Lift the piece off':'Clear all notes'}" style="--x:0px;--y:${wStamp?46:38}px">${BROOM}</button>`
-    +`<span class="lab" style="left:0;top:${-R-36}px">shape</span><span class="lab" style="left:0;top:${R+36}px">colour</span>`;
+    +`<button class="opt act broom" data-k="broom" aria-label="${wStamp?'Lift the piece off':'Clear all notes'}" style="--x:0px;--y:${wStamp?46:38}px">${BROOM}</button>`;
   midFace();rad.classList.add('on');$('scrim').classList.add('on');markOpen();yarnStart();
   try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(8)}catch(e){}}
 function closeWheel(){if(wheelAt<0)return;const g=$('svg').querySelector('.cell.open');if(g)g.classList.remove('open');
@@ -683,15 +697,17 @@ addEventListener('pointerup',e=>{clearTimeout(holdT);const was=downCell;downCell
 addEventListener('pointercancel',()=>{clearTimeout(holdT);downCell=-1;holding=false;yarnStop()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeWheel()});
 function pastWheel(e){const r=$('radial').getBoundingClientRect();return Math.hypot(e.clientX-r.left,e.clientY-r.top)>wReach}
-document.addEventListener('pointerdown',e=>{if(wheelAt>=0&&!e.target.closest('#board')&&pastWheel(e))closeWheel()},true);   // a tap anywhere else closes it
+// with the wheel open, a tap off the board only closes it (or, as a near-miss, does nothing): it never presses what it lands on
+let swallow=false;
+document.addEventListener('pointerdown',e=>{swallow=false;if(wheelAt<0||e.target.closest('#board'))return;
+  swallow=true;e.preventDefault();e.stopPropagation();if(pastWheel(e))closeWheel()},true);
+document.addEventListener('click',e=>{if(swallow){swallow=false;e.preventDefault();e.stopPropagation()}},true);
 $('svg').addEventListener('click',e=>{if(eatClick){eatClick=false;return}const g=e.target.closest('[data-i]');if(g)placeAt(+g.dataset.i)});
 $('eraseBtn').onclick=()=>setErasing(!erasing);
 $('undoBtn').onclick=undo;
 document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.shiftKey&&e.key.toLowerCase()==='z'&&!/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)){e.preventDefault();undo()}});
 $('peekBtn').onclick=peek;
 $('revealBtn').onclick=reveal;
-$('resetBtn').onclick=()=>{if(st.solved||!st.board.some((v,i)=>v>=0&&!P.pinned[i])&&!st.notes.some(Boolean))return;closeWheel();snap();
-  st.board=st.board.map((v,i)=>P.pinned[i]?v:-1);st.notes=st.notes.map(()=>0);render();persist()};
 $('tDaily').onclick=()=>{stopTimer();load('daily');if(st.started&&!st.solved)startTimer()};
 $('tEndless').onclick=()=>{stopTimer();load('endless')};
 $('newBtn').onclick=()=>{stopTimer();load('endless')};
