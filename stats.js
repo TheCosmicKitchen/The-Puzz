@@ -5,9 +5,10 @@
 //           little per-game `meta` ({ steps: 4 }, { peeks: 1 }...). Finish screens and the home page read it.
 //   days:   which Puzz dailies were finished on each day, copied from the streak cookie (which only keeps 42
 //           days) so the history isn't lost, plus { day: 'best', puzz } for the best streak it has seen.
-//   log:    everything else, for a year-end look back: a row per page visit; a row when a puzzle is started
-//           and when it's finished, in any mode (daily, endless, revealed, given up), with that game's
-//           details; and small per-game events (each word tried in Joannagrams).
+//   log:    running totals for a year-end look back, one row per game per day (key `d:<day>:<game>`, plus
+//           `d:<day>:_` for page visits), however much is played: puzzles started and finished in each mode,
+//           time, best time, hour of day, each game's own tallies summed, Joannagrams words. So it stays
+//           small: a few KB a day even at a hundred endless puzzles.
 (function () {
   const d = new Date(), DAY = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
   let db;
@@ -65,26 +66,98 @@
     p.textContent = `Your record on this device: ${text}.`;
   }
 
-  // Any finish, in any mode, for the look back. `text` is the game's share text: it names the puzzle and the
-  // result, so a finished game shown again after a reload isn't counted twice. `info` is { mode, ... }.
-  async function finish(game, text, info = {}) {
-    const key = `f:${game}:${info.mode || ''}:${info.id || ''}:${text || ''}`;
-    try {
-      const had = await run('readonly', s => s.get(key), 'log');
-      if (!had) await run('readwrite', s => s.put(Object.assign({ key, kind: 'finish', game, day: DAY, at: Date.now() }, info)), 'log');
-    } catch (e) {}
+  // ---- The day's running totals ----
+  // A day row for one game looks like:
+  //   { key, kind: 'day', day, game,
+  //     started: { daily: 1, endless: 40 }, finished: {...}, revealed: {...},   // puzzles, by mode
+  //     secs: {...}, timed: {...}, best: {...},   // total seconds, how many were timed, quickest, by mode
+  //     hours: { 21: 30, 22: 11 },                // finishes by hour of day
+  //     sum: { words: 900, track: 40 },           // numbers the game passes with a finish, added up
+  //     by: { size: { 3: 30, 4: 10 }, theme: {...} },   // kinds of puzzle played, counted
+  //     c: { note: 120, undo: 9 },                // the game's own tallies, added up
+  //     firsts: { 4: 12 }, stars: { 12: 3 },      // Shadowbox opening piece; where the Joannagrams ★ word fell
+  //     words: { found, bonus, again, miss, longest, misses: { nite: 4 } },   // Joannagrams, misses capped at 30
+  //     seen: [...] }                             // short hashes of today's finishes, so a re-shown one isn't recounted
+  // Page visits go in `d:<day>:_` as { pages: { index: 3, shadowbox: 2 } }.
+  const SKIP = new Set(['key', 'kind', 'game', 'day', 'at', 'mode', 'id', 'revealed', 'seconds', 'c']);
+  const CAT = new Set(['size', 'len', 'hexes', 'theme', 'level', 'won', 'square', 'tries', 'shown']);
+  const NOTC = new Set(['t0', 'first', 'lastP', 'len', 'star']);
+  const inc = (o, k, n = 1) => { o[k] = (o[k] || 0) + n; };
+  const obj = (o, k) => o[k] || (o[k] = {});
+  const hash = s => { let h = 5381; for (let i = 0; i < s.length; i++) h = (h * 33 ^ s.charCodeAt(i)) >>> 0; return h.toString(36); };
+  // Add one happening to a day row. Returns false if it was already counted.
+  function apply(row, ev) {
+    const m = ev.mode || '';
+    if (ev.t === 'visit') { inc(obj(row, 'pages'), ev.page); return; }
+    if (ev.t === 'start') { inc(obj(row, 'started'), m); return; }
+    if (ev.t === 'word') {
+      const W = obj(row, 'words'); inc(W, ev.r);
+      if (ev.r === 'found' && ev.w && ev.w.length > (W.longest || '').length) W.longest = ev.w;
+      if (ev.r === 'miss' && ev.w) { const M = obj(W, 'misses'); if (M[ev.w] || Object.keys(M).length < 30) inc(M, ev.w); }
+      return;
+    }
+    if (ev.t !== 'finish') { inc(obj(row, 'events'), ev.t); return; }
+    if (ev.seen) { const s = row.seen || (row.seen = []); if (s.includes(ev.seen)) return false; s.push(ev.seen); if (s.length > 200) s.shift(); }
+    const i = ev.info || {};
+    if (i.revealed) { inc(obj(row, 'revealed'), m); return; }
+    inc(obj(row, 'finished'), m);
+    if (Number.isFinite(i.seconds)) {
+      const t = Math.round(i.seconds), B = obj(row, 'best');
+      inc(obj(row, 'secs'), m, t); inc(obj(row, 'timed'), m); if (!(B[m] <= t)) B[m] = t;
+    }
+    inc(obj(row, 'hours'), new Date(ev.at).getHours());
+    for (const [k, v] of Object.entries(i)) {
+      if (SKIP.has(k) || v == null) continue;
+      if (CAT.has(k) || typeof v === 'string') inc(obj(obj(row, 'by'), k), v);
+      else if (typeof v === 'number') inc(obj(row, 'sum'), k, v);
+    }
+    const c = i.c || {};
+    for (const [k, v] of Object.entries(c)) if (!NOTC.has(k) && typeof v === 'number') inc(obj(row, 'c'), k, v);
+    if (c.first != null) inc(obj(row, 'firsts'), c.first);
+    if (c.star) inc(obj(row, 'stars'), c.star);
   }
-  // A puzzle started: the first move on it. `info` is { mode, id }; once per puzzle, so endless puzzles
+  // Read today's row for `game`, add `ev`, write it back, all in one transaction.
+  function add(game, ev, day = DAY) {
+    const key = `d:${day}:${game}`;
+    return run('readwrite', s => {
+      const g = s.get(key);
+      g.onsuccess = () => { const row = g.result || { key, kind: 'day', day, game }; if (apply(row, ev) !== false) s.put(row); };
+      return g;
+    }, 'log').catch(() => {});
+  }
+
+  // Any finish, in any mode. `text` is the game's share text: it names the puzzle and the result, so a
+  // finished game shown again after a reload isn't counted twice. `info` is { mode, ... }.
+  function finish(game, text, info = {}) {
+    return add(game, { t: 'finish', at: Date.now(), mode: info.mode, info, seen: hash(`${info.mode || ''}:${info.id || ''}:${text || ''}`) });
+  }
+  // A puzzle started: the first move on it (the games only call this once per puzzle), so endless puzzles
   // started but never finished show up too.
-  function start(game, info = {}) {
-    const key = `s:${game}:${info.mode || ''}:${info.id || ''}`;
-    run('readonly', s => s.get(key), 'log').then(had => had ||
-      run('readwrite', s => s.put(Object.assign({ key, kind: 'start', game, day: DAY, at: Date.now() }, info)), 'log')).catch(() => {});
-  }
-  // Anything else worth counting: { mode, ... } plus whatever the game passes.
-  function event(game, kind, data = {}) {
-    const at = Date.now();
-    run('readwrite', s => s.put(Object.assign({ key: `e:${at}:${Math.random().toString(36).slice(2, 7)}`, kind, game, day: DAY, at }, data)), 'log').catch(() => {});
+  function start(game, info = {}) { add(game, { t: 'start', mode: info.mode }); }
+  // Anything else worth counting. Joannagrams sends 'word' with { w, r: found|bonus|again|miss }.
+  function event(game, kind, data = {}) { add(game, Object.assign({ t: kind }, data)); }
+
+  // Earlier versions kept a row per start, finish, word and visit. Fold any of those into day rows, once.
+  function fold() {
+    return run('readwrite', s => {
+      const g = s.getAll();
+      g.onsuccess = () => {
+        const rows = {}, old = g.result.filter(r => r.kind !== 'day');
+        if (!old.length) return;
+        g.result.forEach(r => { if (r.kind === 'day') rows[r.key] = r; });
+        old.sort((a, b) => (a.at || 0) - (b.at || 0)).forEach(r => {
+          const game = r.kind === 'visit' ? '_' : r.game, key = `d:${r.day}:${game}`;
+          const row = rows[key] || (rows[key] = { key, kind: 'day', day: r.day, game });
+          if (r.kind === 'finish') apply(row, { t: 'finish', at: r.at, mode: r.mode, info: r, seen: hash(r.key.split(':').slice(2).join(':')) });
+          else if (r.kind === 'start') apply(row, { t: 'start', mode: r.mode });
+          else if (r.kind === 'visit') apply(row, { t: 'visit', page: r.page });
+          else apply(row, Object.assign({}, r, { t: r.kind }));
+          s.delete(r.key);
+        });
+        Object.values(rows).forEach(r => s.put(r));
+      };
+      return g;
+    }, 'log').catch(() => {});
   }
   const PUZZ = ['hex', 'sb', 'jg', 'ws', 'hk', 'cl', 'st', 'sm', 'ta', 'la', 'ts', 'cf'];
   const ymd = t => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
@@ -108,13 +181,13 @@
       }, 'days');
     } catch (e) {}
   }
-  // A row per page visit: which page, when, and whether it was a daily or a #seed (endless, free play).
+  // Count a visit to this page today.
   function visit() {
     const page = (location.pathname.split('/').pop() || 'index.html').replace(/\.html$/, '') || 'index';
-    run('readwrite', s => s.put({ key: `v:${Date.now()}:${page}`, kind: 'visit', page, day: DAY, at: Date.now(), seed: location.hash.length > 1 ? 1 : 0 }), 'log').catch(() => {});
+    add('_', { t: 'visit', page });
   }
   const later = f => (window.requestIdleCallback ? requestIdleCallback(f, { timeout: 4000 }) : setTimeout(f, 1500));
-  if (typeof indexedDB !== 'undefined') later(() => { visit(); keepDays(); });
+  if (typeof indexedDB !== 'undefined') later(() => { fold().then(visit); keepDays(); });
 
   const days = () => run('readonly', s => s.getAll(), 'days').catch(() => []);
   const log = () => run('readonly', s => s.getAll(), 'log').catch(() => []);
