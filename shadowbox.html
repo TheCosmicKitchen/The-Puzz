@@ -174,6 +174,9 @@ details li svg{flex:none;width:44px;height:44px}
 .stamp .radial .opt .ink{stroke-width:3}
 .stamp .radial .opt.mid{width:52px;height:52px;margin:-26px 0 0 -26px;border-style:solid;background:var(--bg)}
 .stamp .radial .opt.mid svg{width:40px;height:40px}
+/* stamp wheel: a shape or colour that can't make a piece still in the tray (with what you've picked) greys out */
+.stamp .radial .opt.off{border-color:var(--line);background:var(--bg);box-shadow:none;cursor:default}
+.stamp .radial .opt.off>svg,.stamp .radial .opt.off .swatch{opacity:.28;filter:grayscale(1)}
 </style>
 
 <link rel="stylesheet" href="puzz-feel.css?v=afefd904">
@@ -629,7 +632,7 @@ function openWheel(i){bump('wheel');wheelAt=i;picks={};hot=null;eatClick=true;pe
         face=o.k==='s'?`<svg viewBox="-12 -12 24 24">${glyph(o.v,7.5,'ink')}</svg>`:`<span class="swatch" style="background:var(--f${o.v})"></span>`}
       return `<button class="opt${o.k==='p'?' pp':''}" data-k="${o.k}" data-v="${o.v}" data-a="${o.a}" aria-pressed="${on}" aria-label="${label}" style="--x:${(R*Math.cos(o.a)).toFixed(1)}px;--y:${(R*Math.sin(o.a)).toFixed(1)}px">${face}${wStamp&&noted?'<span class="nd"></span>':''}</button>`}).join('')
     +`<button class="opt mid" data-k="ok" aria-label="${wStamp?'Close':'Done: keep these notes'}" style="--x:0px;--y:0px"></button>`;
-  midFace();rad.classList.add('on');$('scrim').classList.add('on');markOpen();
+  midFace();stampGrey();rad.classList.add('on');$('scrim').classList.add('on');markOpen();
   try{if(navigator.vibrate&&(!navigator.userActivation||navigator.userActivation.hasBeenActive))navigator.vibrate(8)}catch(e){}}
 function closeWheel(){if(wheelAt<0)return;const g=$('svg').querySelector('.cell.open');if(g)g.classList.remove('open');
   wheelAt=-1;picks={};hot=null;$('radial').classList.remove('on');$('radial').innerHTML='';$('scrim').classList.remove('on');$('board').classList.toggle('stamp',tool==='stamp')}
@@ -639,7 +642,14 @@ function midFace(){const mid=$('radial').querySelector('.mid');if(!mid)return;
   const s_=picks.s?+picks.s.dataset.v:-1,c=picks.c?+picks.c.dataset.v:-1;
   mid.innerHTML=`<svg viewBox="-26 -26 52 52"><rect x="-22" y="-22" width="44" height="44" rx="8" ${c>=0?`class="c${c}"`:'fill="none" stroke="var(--line)" stroke-width="2" stroke-dasharray="4 4"'}/>${s_>=0?glyph(s_,11,c>=0?'gly':'ink'):''}</svg>`}
 // in the stamp wheel, tapping a shape and a colour keeps one of each; a later one of the same kind takes over
-function pickOver(o){if(!o)return;const k=o.dataset.k;if(picks[k]===o)return;picks[k]&&picks[k].classList.remove('picked');picks[k]=o;o.classList.add('picked');midFace()}
+function pickOver(o){if(!o)return;const k=o.dataset.k;if(picks[k]===o)return;picks[k]&&picks[k].classList.remove('picked');picks[k]=o;o.classList.add('picked');midFace();stampGrey()}
+// grey out what can't be stamped here: with a colour picked, the shapes already used up in that colour (and the other
+// way round); with nothing picked, a shape or colour with none left at all. This square's own piece counts as free.
+function stampGrey(){if(!wStamp||wheelAt<0)return;const r=remaining(),own=st.board[wheelAt],k=P.U?P.N:4;if(own>=0)r[own]++;
+  const s_=picks.s?+picks.s.dataset.v:-1,c=picks.c?+picks.c.dataset.v:-1,has=(cv,sv)=>r[cv*4+sv]>0;
+  $('radial').querySelectorAll('.opt[data-k="s"],.opt[data-k="c"]').forEach(o=>{const v=+o.dataset.v,isS=o.dataset.k==='s',other=isS?c:s_;
+    let ok=false;if(other>=0)ok=isS?has(other,v):has(v,other);else for(let w=0;w<k;w++)if(isS?has(w,v):has(v,w)){ok=true;break}
+    o.classList.toggle('off',!ok);o.setAttribute('aria-disabled',!ok)})}
 function stampAt(i,p){
   if(st.board[i]===p)return;
   if(remaining()[p]<=0){closeWheel();bump('shake');shakeAt(st.board.flatMap((v,k)=>v===p?[k]:[]));return}   // already on the board: leave it, and shake it so it's easy to find
@@ -649,7 +659,7 @@ function stampAt(i,p){
 function stampPicks(){const i=wheelAt,p=+picks.c.dataset.v*4+ +picks.s.dataset.v;closeWheel();stampAt(i,p)}
 function tapOpt(o){const i=wheelAt,k=o.dataset.k;
   if(k==='ok'){const n=pend;closeWheel();if(!wStamp&&n!==baseNotes(i)){snap();bump('note');st.board[i]=-1;st.notes[i]=n;render();persist()}return}
-  if(wStamp){pickOver(o);if(picks.s&&picks.c)stampPicks();return}   // two taps: a shape and a colour, either order
+  if(wStamp){if(o.classList.contains('off'))return;pickOver(o);if(picks.s&&picks.c)stampPicks();return}   // two taps: a shape and a colour, either order
   pend^=1<<(+o.dataset.v+(k==='c'?4:0));o.setAttribute('aria-pressed',!!(pend>>(+o.dataset.v+(k==='c'?4:0))&1));midFace()}
 function openNow(i){clearTimeout(holdT);openWheel(i)}
 // notes down to exactly one shape and one colour on an empty square: that's the piece a hold will stamp
