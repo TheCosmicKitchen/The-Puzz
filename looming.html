@@ -306,7 +306,7 @@ const ballPos=i=>{const n=S.skein.letters.length,a=-Math.PI/2+i*2*Math.PI/n,r=n>
 function drawRing(){const L=S.skein.letters;let s='';
   if(chain.length>1)s+=`<polyline class="yarnline" points="${chain.map(i=>{const p=ballPos(i);return p.x.toFixed(1)+','+p.y.toFixed(1)}).join(' ')}"/>`;
   L.forEach((ch,i)=>{const p=ballPos(i),on=chain.includes(i),sz=L.length>6?58:64;
-    s+=`<g class="ball ${on?'on':''}" data-b="${i}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><image href="joannagrams-art/yarn-ball-${i%8}.png" x="${-sz/2}" y="${-sz/2}" width="${sz}" height="${sz}"/><circle class="hit" r="${sz/2}"/><text>${ch}</text></g>`});
+    s+=`<g class="ball ${on?'on':''}" data-b="${i}" transform="translate(${p.x.toFixed(1)},${p.y.toFixed(1)})"><image href="/pixel-patisserie/exports/the-puzz/yarn-ball-${i%8}.png" x="${-sz/2}" y="${-sz/2}" width="${sz}" height="${sz}"/><circle class="hit" r="${sz/2}"/><text>${ch}</text></g>`});
   $('ring').innerHTML=s+'<g id="halo"></g>';drawHalo();if(chain.length){$('chain').textContent=chain.map(i=>L[i]).join('');$('chain').className='chain'}}
 function drawFound(){const k=S.skein,by={};for(const w of k.answers)(by[w.length]=by[w.length]||[]).push(w);
   let h='';for(const len of Object.keys(by).sort((a,b)=>a-b))h+=`<div class="len"><b>${len} letters</b>${by[len].map(w=>k.found.includes(w)?`<span class="w">${esc(w)}</span>`:`<span class="w blank" aria-hidden="true">${'x'.repeat(+len)}</span>`).join('')}</div>`;
