@@ -59,6 +59,15 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:8px}
 .streak .day{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:12px;color:var(--muted)}
 .streak .day svg{width:34px;height:38px}
 .streak .day.today{color:var(--f1);font-weight:700}
+.gift{display:flex;align-items:center;gap:14px;background:var(--ink);color:var(--surface);border-radius:18px;padding:14px 16px;text-decoration:none;animation:giftin .6s cubic-bezier(.2,1.5,.4,1) both}
+.gift svg{flex:none;width:52px;height:52px;animation:giftwig 2.6s ease-in-out .8s infinite}
+.gift b{display:block;font:600 21px/1.15 var(--display)}
+.gift span{font-size:14px;opacity:.8}
+.gift:focus-visible{outline:2.5px solid var(--f1);outline-offset:2px}
+.gift.seen{background:var(--surface);color:var(--ink);animation:none}.gift.seen svg{width:36px;height:36px;animation:none}.gift.seen b{font-size:16px}
+@keyframes giftin{from{opacity:0;transform:translateY(10px) scale(.96)}}
+@keyframes giftwig{0%,80%,100%{transform:rotate(0)}85%{transform:rotate(-8deg)}90%{transform:rotate(7deg)}95%{transform:rotate(-3deg)}}
+@media (prefers-reduced-motion:reduce){.gift,.gift svg{animation:none}}
 @media (max-width:420px){a.card,.soon{grid-template-columns:56px 1fr}.card svg,.soon svg{width:56px;height:56px}.pill{grid-column:2;justify-self:start}}
 </style>
 <link rel="stylesheet" href="puzz-feel.css?v=afefd904">
@@ -71,6 +80,7 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:8px}
     <div class="date" id="date"></div>
   </div>
   <p class="tag">A fresh set of puzzles every day, free. Endless mode when one isn't enough.</p>
+  <a class="gift" id="gift" href="wrapped.html" hidden><svg viewBox="0 0 120 120" aria-hidden="true"><rect x="18" y="48" width="84" height="62" rx="8" fill="var(--f0)"/><rect x="12" y="34" width="96" height="20" rx="6" fill="var(--f0)"/><rect x="53" y="34" width="14" height="76" fill="var(--f2)"/><ellipse cx="44" cy="28" rx="16" ry="9" fill="none" stroke="var(--f2)" stroke-width="7" transform="rotate(-20 44 28)"/><ellipse cx="76" cy="28" rx="16" ry="9" fill="none" stroke="var(--f2)" stroke-width="7" transform="rotate(20 76 28)"/></svg><div><b id="giftT">Something's waiting for you</b><span id="giftS">Your Puzz, Wrapped. Tap to unwrap.</span></div></a>
   <section class="streak" id="streak" aria-label="Your streak" hidden></section>
   <p class="mine" id="mine" hidden></p>
   <div class="cards">
@@ -173,7 +183,15 @@ footer{color:var(--muted);font-size:13px;text-align:center;margin-top:8px}
 </div>
 <script src="streak.js?v=b0e29316"></script>
 <script src="stats.js?v=0279821b"></script>
+<script src="wrapped-at.js?v=2"></script>
 <script>
+// Your Puzz, Wrapped: the gift appears at the moment in wrapped-at.js (and pops in if the page is open then).
+// Once it's been opened it stays as a quieter link to watch it again, until the end of January.
+{const at=window.PUZZ_WRAPPED_AT,until=new Date(2027,1,1),g=document.getElementById('gift');
+  const showGift=()=>{let seen=false;try{seen=!!localStorage.getItem('puzz-wrapped-opened')}catch(e){}
+    if(seen){g.classList.add('seen');document.getElementById('giftT').textContent='Your Puzz, Wrapped';document.getElementById('giftS').textContent='Watch it again'}
+    g.hidden=false};
+  if(at&&Date.now()<until){const wait=at-Date.now();if(wait<=0)showGift();else if(wait<864e5)setTimeout(showGift,wait)}}
 const t=new Date();document.getElementById('date').textContent=t.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'});
 const iso=`${t.getFullYear()}-${String(t.getMonth()+1).padStart(2,'0')}-${String(t.getDate()).padStart(2,'0')}`;
 const get=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
