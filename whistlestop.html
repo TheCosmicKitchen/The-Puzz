@@ -119,6 +119,31 @@ h1 span{color:var(--loco)}
 .newpage{display:flex;gap:12px;align-items:center;background:var(--bg);border-radius:12px;padding:10px 12px}
 .newpage svg{flex:none;width:48px;height:48px}
 .legend .locked{color:var(--muted);font-size:13px;margin-top:8px}
+/* Sign picker: which signs endless lines use. Folds away so it's out of sight while you play. */
+.signrail{display:grid;grid-template-rows:0fr;opacity:0;transition:grid-template-rows .32s cubic-bezier(.2,.8,.2,1),opacity .24s ease,margin .32s cubic-bezier(.2,.8,.2,1);margin-top:-14px}
+.signrail.open{grid-template-rows:1fr;opacity:1;margin-top:0}
+.signrail>.sr-in{overflow:hidden;min-height:0}
+.sr-card{background:var(--surface);border-radius:14px;padding:12px 14px;display:flex;flex-direction:column;gap:6px}
+.sr-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px}
+.sr-head b{font:600 15px var(--display)}
+.sr-x{border:0;background:none;color:var(--muted);font:600 13px var(--display);cursor:pointer;padding:2px 4px}
+.sr-x:hover{color:var(--ink)}
+.sr-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:2px 10px;margin:0;padding:0;list-style:none}
+.sr-list label{display:flex;align-items:center;gap:8px;font-size:14px;padding:4px 2px;cursor:pointer;border-radius:8px}
+.sr-list input{accent-color:var(--loco);width:17px;height:17px;margin:0;flex:none}
+.sr-list svg{width:26px;height:26px;flex:none}
+.sr-list .why{display:block;font-size:11px;color:var(--muted)}
+.sr-foot{display:flex;gap:6px;flex-wrap:wrap;align-items:center;border-top:1.5px solid var(--felt);padding-top:8px;font-size:12px;color:var(--muted)}
+.sr-foot .btn{padding:4px 10px;font-size:12px}
+.sr-msg{min-height:1.3em;font-size:12px;color:var(--muted)}
+#signsBtn[aria-expanded="true"]{border-color:var(--loco)}
+@media (min-width:1060px){
+  .signrail{position:fixed;top:150px;left:calc(50% + 296px);width:236px;margin:0;grid-template-rows:1fr;transform:translateX(-14px);visibility:hidden;
+    transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .24s ease,visibility 0s linear .32s}
+  .signrail.open{transform:none;visibility:visible;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .24s ease,visibility 0s}
+  .sr-list{grid-template-columns:1fr}
+}
+@media (prefers-reduced-motion:reduce){.signrail,.signrail.open{transition:none}}
 </style>
 
 <link rel="stylesheet" href="puzz-feel.css?v=afefd904">
@@ -149,16 +174,19 @@ h1 span{color:var(--loco)}
 
   <div class="bar" id="bar">
     <div class="row" id="endlessCtl" hidden>
-      <select class="btn" id="themeSel" aria-label="Line">
-        <option value="mixed">Mixed line</option><option value="stops">Stops &amp; buffers</option><option value="signals">Signals</option>
-        <option value="stations">Stations</option><option value="tickets">Tickets</option><option value="platforms">Platforms</option><option value="repairs">Repairs</option><option value="tunnels">Tunnels</option>
-      </select>
+      <button class="btn" id="signsBtn" aria-expanded="false" aria-controls="signRail">Signs <span id="signsCount"></span></button>
       <select class="btn" id="sizeSel" aria-label="Board size"><option value="4">4 × 4</option><option value="5">5 × 5</option></select>
       <button class="btn" id="newBtn">New route</button>
     </div>
     <span class="theme" id="themeTag"></span>
     <div class="row"><button class="btn" id="clearBtn">Clear track</button><button class="btn" id="revealBtn" title="Show a route that works">Reveal</button><span class="timer" id="timer">0:00</span></div>
   </div>
+  <aside class="signrail" id="signRail" hidden aria-label="Signs on endless lines"><div class="sr-in"><div class="sr-card">
+    <div class="sr-head"><b>Signs on the line</b><button class="sr-x" id="signsHide">Hide</button></div>
+    <ul class="sr-list" id="signList"></ul>
+    <div class="sr-foot"><button class="btn" id="signsAll">All signs</button></div>
+    <div class="sr-msg" id="signsMsg">Changes lay a new route.</div>
+  </div></div></aside>
   <div class="board" id="boardBox"><svg id="svg" aria-label="Railway board. Drag from the station roundel to lay track."></svg><div class="loading" id="loading" hidden>Laying track…</div>
     <div class="lockpanel" id="lockPanel" hidden><b>Endless lines are still under construction</b><span id="lockTxt"></span><button class="btn primary" id="lockGo">Back to the journey</button></div></div>
   <div class="hint" id="hint"></div>
@@ -360,7 +388,9 @@ function tryGen(rand,spec){
     const r=solve(G,P,P.clues,2,250000);
     if(r.count===1)break;if(r.count===0)return null;
     let cand;
-    if(r.count===Infinity)cand=pool.filter(c=>['stop','buf','gap','sig'].includes(c.t)&&fits(c));
+    if(r.count===Infinity){cand=pool.filter(c=>['stop','buf','gap','sig'].includes(c.t)&&fits(c));
+      // a hand-picked line may have none of those signs, so it narrows with whatever it has (themed lines stay as they were)
+      if(!cand.length&&spec.theme==='custom')cand=pool.filter(fits)}
     else{const alt=r.sols.find(s=>s.edges.join()!==sol.edges.join()||s.nodes.join()!==sol.nodes.join());cand=pool.filter(c=>fits(c)&&!checkRoute(G,P,alt,[...P.clues,...expand(c)]))}
     if(!cand.length)return null;add(cand);
   }
@@ -388,7 +418,7 @@ const JOURNEY=[{"id":"first","name":"First run","learn":["base"],"puzzles":[{"W"
 </script>
 <script>
 const S=70,M=56;   // $ comes from puzz-core.js
-const THEME_NAMES={stops:'Stops & buffers',signals:'Signals',stations:'Stations',tickets:'Tickets',platforms:'Platforms',mixed:'Mixed line',repairs:'Repairs',tunnels:'Tunnels'};
+const THEME_NAMES={stops:'Stops & buffers',signals:'Signals',stations:'Stations',tickets:'Tickets',platforms:'Platforms',mixed:'Mixed line',repairs:'Repairs',tunnels:'Tunnels',custom:'Hand-picked line'};
 const DAY_THEMES=['mixed','stops','signals','stations','tickets','platforms','sat'];
 const SIGN_NAMES={stop:'Stops',buf:'Buffers',gap:'Broken track',sig:'Signals',stn:'Stations',plat:'Platform boards',tkt:'Tickets',spare:'Spare rails',tun:'Tunnels'};
 const ALL_SIGNS=Object.keys(SIGN_NAMES);
@@ -441,7 +471,7 @@ const ICON={base:()=>`<line class="spur" x1="-22" y1="0" x2="22" y2="0"/><g tran
 function dayInfo(on){const D=puzzDay(on);return{num:D.num,iso:D.iso,theme:DAY_THEMES[D.wk]==='sat'?(Math.floor(D.num/7)%2?'repairs':'tunnels'):DAY_THEMES[D.wk],N:D.weekend?5:4,label:D.label}}   // puzzDay is in puzz-core.js
 
 function setMode(m){mode=m;['Journey','Daily','Endless'].forEach(x=>$('t'+x).setAttribute('aria-pressed',m===x.toLowerCase()));
-  $('endLock').hidden=jDone();$('endlessCtl').hidden=m!=='endless'||!jDone();$('lineMap').hidden=m!=='journey';$('timer').hidden=m==='journey';
+  $('endLock').hidden=jDone();$('endlessCtl').hidden=m!=='endless'||!jDone();$('signRail').hidden=m!=='endless';$('lineMap').hidden=m!=='journey';$('timer').hidden=m==='journey';
   $('dailyNote').hidden=true;$('lockPanel').hidden=true;$('svg').style.display='';stopTimer();if(anim)cancelAnimationFrame(anim);$('win').hidden=true;
   $('revealBtn').hidden=m==='journey'}
 
@@ -479,8 +509,11 @@ function loadEndless(code,shared){
   if(!jDone()&&!shared){$('lockPanel').hidden=false;$('svg').style.display='none';$('hint').textContent='';$('themeTag').textContent='Locked';
     $('lockTxt').textContent=`Finish the journey to open endless lines. You've reached ${jCount()} of ${FLAT.length} stops.`;$('sub').textContent='Endless mode';refreshLegend();return}
   $('loading').hidden=false;$('svg').innerHTML='';
-  setTimeout(()=>{const c=code||Math.random().toString(36).slice(2,7),theme=$('themeSel').value,N=+$('sizeSel').value;
-    const pz=generate('ws-endless-'+c+theme+N,N,N,theme);pz.code=c+Object.keys(THEME_NAMES).indexOf(theme)+N;pz.label='Endless · '+pz.code;
+  setTimeout(()=>{const c=code||Math.random().toString(36).slice(2,7),N=+$('sizeSel').value,theme=presetFor(signPick);let pz;
+    // a pick that matches one of the old lines makes that line, with the same codes as before
+    if(theme){pz=generate('ws-endless-'+c+theme+N,N,N,theme);pz.code=c+Object.keys(THEME_NAMES).indexOf(theme)+N}
+    else{const m=signMask(signPick);pz=generateSpec('ws-endless-'+c+'k'+m+N,pickSpec(signPick,N),N>4?40:80)||generateSpec('ws-endless-'+c+'k'+m+N+'+',pickSpec([...new Set([...signPick,'stop','buf'])],N));pz.code=c+'k'+m+N}
+    pz.label='Endless · '+pz.code;
     $('sub').textContent='Endless mode · route '+pz.code;$('themeTag').textContent=THEME_NAMES[pz.theme];try{history.replaceState(null,'','#'+pz.code)}catch(e){}
     setPuzzle(pz,{route:[pz.start],tries:[],elapsed:0,started:false,solved:false});hint('');
   },30);
@@ -685,17 +718,43 @@ function startTimer(){stopTimer();const t0=Date.now()-st.elapsed*1000;timerInt=s
 function stopTimer(){clearInterval(timerInt);timerInt=null}
 function tick(){$('timer').textContent=fmt(st&&st.elapsed||0)}
 
+// ---- sign picker: which signs endless lines use ----
+const PICK_ORDER=['stop','buf','gap','spare','tun','sig','stn','plat','tkt'];
+const PICK_WHY={spare:'brings broken track to mend',tun:'cross under your own line'};
+const signMask=ks=>PICK_ORDER.reduce((m,k,i)=>ks.includes(k)?m|1<<i:m,0).toString(36).padStart(2,'0');
+const maskSigns=s=>PICK_ORDER.filter((k,i)=>parseInt(s,36)>>i&1);
+const sameSet=(a,b)=>a.length===b.length&&a.every(x=>b.includes(x));
+const presetFor=ks=>Object.keys(THEMES).find(t=>sameSet(THEMES[t],ks));
+// one picture-puzzle sign on its own becomes the line's focus, like the themed lines
+function pickSpec(ks,N){const big=ks.filter(k=>['sig','stn','plat','tkt'].includes(k)),few=ks.length<=4;
+  const kinds=ks.includes('spare')&&!ks.includes('gap')?[...ks,'gap']:ks.slice();
+  return{W:N,H:N,kinds,focus:big.length===1?big[0]:undefined,focusMin:big.length===1?2:0,cross:ks.includes('tun')?(few?2:-1):0,rep:ks.includes('spare')?(few?-2:-3):0,theme:'custom'}}
+let signPick=(()=>{const s=store.get('whistlestop-endless-signs');return Array.isArray(s)&&s.some(k=>PICK_ORDER.includes(k))?PICK_ORDER.filter(k=>s.includes(k)):PICK_ORDER.slice()})();
+let pickTimer=null;
+function setPick(ks){signPick=PICK_ORDER.filter(k=>ks.includes(k));$('signList').querySelectorAll('input').forEach(b=>b.checked=signPick.includes(b.value));
+  $('signsCount').textContent=signPick.length===PICK_ORDER.length?'· all':`· ${signPick.length}/${PICK_ORDER.length}`}
+function pickChanged(){store.set('whistlestop-endless-signs',signPick);$('signsMsg').textContent='Changes lay a new route.';
+  clearTimeout(pickTimer);pickTimer=setTimeout(()=>loadEndless(),650)}
+function railOpen(open){$('signRail').classList.toggle('open',open);$('signRail').inert=!open;$('signsBtn').setAttribute('aria-expanded',open);store.set('whistlestop-signs-open',open)}
+$('signList').innerHTML=PICK_ORDER.map(k=>`<li><label><input type="checkbox" value="${k}"><svg viewBox="-24 -24 48 48">${ICON[k]()}</svg><span>${SIGN_NAMES[k]}${PICK_WHY[k]?`<span class="why">${PICK_WHY[k]}</span>`:''}</span></label></li>`).join('');
+$('signList').addEventListener('change',e=>{const b=e.target;if(!b.matches('input'))return;const next=PICK_ORDER.filter(k=>k===b.value?b.checked:signPick.includes(k));
+  if(!next.length){b.checked=true;$('signsMsg').textContent='Keep at least one sign.';return}setPick(next);pickChanged()});
+$('signsAll').onclick=()=>{setPick(PICK_ORDER);pickChanged()};
+$('signsBtn').onclick=()=>railOpen(!$('signRail').classList.contains('open'));
+$('signsHide').onclick=()=>{railOpen(false);$('signsBtn').focus()};
+setPick(signPick);{const o=!!store.get('whistlestop-signs-open');$('signRail').classList.toggle('open',o);$('signRail').inert=!o;$('signsBtn').setAttribute('aria-expanded',o)}
+
 $('tJourney').onclick=()=>{const n=jNext();openJourney(n.ci,n.pi)};
 $('tDaily').onclick=()=>loadDaily();$('revealBtn').onclick=reveal;$('tEndless').onclick=()=>loadEndless();$('newBtn').onclick=()=>loadEndless();
-$('themeSel').onchange=()=>loadEndless();$('sizeSel').onchange=()=>loadEndless();
+$('sizeSel').onchange=()=>loadEndless();
 $('lockGo').onclick=()=>{const n=jNext();openJourney(n.ci,n.pi)};$('toJourney').onclick=()=>{const n=jNext();openJourney(n.ci,n.pi)};
 $('peekBtn').onclick=()=>{dailyPeek=true;refreshLegend();$('legend').open=true;$('legend').scrollIntoView({behavior:'smooth',block:'nearest'})};
 document.querySelectorAll('.legend li').forEach(li=>{const k=li.dataset.k,svg=li.querySelector('svg');if(ICON[k])svg.innerHTML=ICON[k]()});
 
-(function boot(){const h=(location.hash||'').slice(1),m=/^([a-z0-9]{5})([0-7])([45])$/.exec(h),day=/^d(\d{4}-\d{2}-\d{2})$/.exec(h);
+(function boot(){const h=(location.hash||'').slice(1),m=/^([a-z0-9]{5})([0-7])([45])$/.exec(h),k=/^([a-z0-9]{5})k([0-9a-z]{2})([45])$/.exec(h),day=/^d(\d{4}-\d{2}-\d{2})$/.exec(h);
   if(day&&day[1]<dayInfo().iso){loadDaily(day[1]);return}
-  if(m){$('themeSel').value=Object.keys(THEME_NAMES)[+m[2]];$('sizeSel').value=m[3];loadEndless(m[1],true);return}
-  if(m&&jDone()){$('themeSel').value=Object.keys(THEME_NAMES)[+m[2]];$('sizeSel').value=m[3];loadEndless(m[1]);return}
+  if(m){setPick(THEMES[Object.keys(THEME_NAMES)[+m[2]]]);$('sizeSel').value=m[3];loadEndless(m[1],true);return}
+  if(k){setPick(maskSigns(k[2]));$('sizeSel').value=k[3];loadEndless(k[1],true);return}
   if(jDone())loadDaily();else{const n=jNext();openJourney(n.ci,n.pi)}})();
 </script>
 
