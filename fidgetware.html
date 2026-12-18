@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Fidget Ware · The Puzz</title>
+<meta name="description" content="Tiny five-second fidget games, one after another, faster and faster. How far can you go?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&family=Gaegu:wght@700&family=Nunito:wght@600;800&display=swap">
+<style>
+/* Doodle desk: marker on graph paper with misprinted colour fills. Light only on purpose: it's a notebook. */
+:root{color-scheme:light;--ink:#1d1d1d;--paper:#fffdf5;--grid:#dde7f4;--hi:#fff176;--red:#ff6b6b;--blue:#4dabf7;--green:#69db7c;--lilac:#b197fc;--orange:#ffa94d}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#f3efe4;background-image:radial-gradient(rgba(29,29,29,.07) 1px,transparent 1.4px);background-size:14px 14px;color:var(--ink);font:16px/1.45 Nunito,system-ui,sans-serif;overflow-x:clip}
+main{max-width:460px;margin:0 auto;padding:max(14px,env(safe-area-inset-top,0px)) max(14px,env(safe-area-inset-right,0px)) 40px max(14px,env(safe-area-inset-left,0px));display:grid;gap:14px}
+.toprow{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.eyebrow{font:700 12px Fredoka,sans-serif;letter-spacing:.14em;text-transform:uppercase;color:#5c5c5c;text-decoration:none}
+.eyebrow:hover{color:var(--ink)}
+.mute{font:700 14px Fredoka,sans-serif;min-height:40px;padding:0 12px;border:2.5px solid var(--ink);border-radius:10px;background:#fff;cursor:pointer;color:var(--ink)}
+button:focus-visible,a:focus-visible{outline:3px solid #8a5cff;outline-offset:3px}
+
+.dev{position:relative;display:grid;overflow:hidden;user-select:none;-webkit-user-select:none;background:var(--paper);background-image:linear-gradient(var(--grid) 1.5px,transparent 1.5px),linear-gradient(90deg,var(--grid) 1.5px,transparent 1.5px);background-size:22px 22px;border:3.5px solid var(--ink);border-radius:10px;box-shadow:8px 8px 0 var(--ink);font-family:Gaegu,cursive;margin-right:8px}
+.dev svg{display:block;width:100%;aspect-ratio:1;touch-action:none}
+.hud{display:flex;justify-content:space-between;align-items:center;padding:12px 16px 0;min-height:50px}
+.lives{display:flex;gap:6px}
+.lives i{width:20px;height:20px;border-radius:50%;display:block;border:3px solid var(--ink);background:var(--red);transition:transform .2s}
+.lives i.gone{background:none;background-image:linear-gradient(45deg,transparent 42%,var(--ink) 42% 58%,transparent 58%);transform:scale(.8)}
+.score{font-size:34px;font-weight:700;line-height:1}
+.fuse{display:flex;justify-content:center;gap:7px;padding:4px 14px 16px}
+.fuse i{width:22px;height:22px;border-radius:50%;display:block;border:3px solid var(--ink);transition:transform .1s}
+.fuse i.p{background:none!important;transform:scale(.75)}
+.ov{position:absolute;inset:0;display:none;place-items:center;text-align:center;padding:18px}
+.ov.on{display:grid}.ov.cmdm,.ov.res,.ov.between{pointer-events:none}
+.ov.menu{background:rgba(255,253,245,.9)}
+.box{display:flex;flex-direction:column;align-items:center;gap:10px}
+.cmd,.stamp,.pop{display:block;animation:zoom .22s ease-out both}
+@keyframes zoom{from{transform:scale(.2) rotate(-12deg)}to{transform:scale(1) rotate(-3deg)}}
+.cmd{font-size:clamp(38px,11vw,54px);line-height:1.05;background:var(--hi);border:3.5px solid var(--ink);padding:6px 18px;box-shadow:5px 5px 0 var(--ink)}
+.stamp{font-size:48px;border:4px solid var(--ink);border-radius:50%;padding:6px 22px;background:var(--lilac)}
+.stamp.ok{background:var(--green)}.stamp.bad{background:var(--red)}
+.pop{font-size:34px;background:var(--orange);border:3px solid var(--ink);padding:2px 14px;box-shadow:4px 4px 0 var(--ink)}
+.logo{font-size:clamp(48px,15vw,66px);line-height:.9;letter-spacing:.02em}
+.logo span{display:inline-block;padding:0 3px;margin:0 .12em}
+.logo span:nth-child(odd){transform:rotate(-4deg)}.logo span:nth-child(even){transform:rotate(3deg) translateY(3px)}
+.big{font-size:44px;line-height:1}
+.sub{font-size:21px;line-height:1.15;max-width:15em}
+.ov button.go{font:700 26px Gaegu,cursive;min-height:48px;padding:4px 30px;cursor:pointer;border:3px solid var(--ink);border-radius:12px;background:var(--blue);box-shadow:4px 4px 0 var(--ink);color:var(--ink)}
+.ov button.go:active{transform:translate(2px,2px);box-shadow:2px 2px 0 var(--ink)}
+.ov a{font-size:20px;color:var(--ink)}
+.ov small{font-size:18px;color:#555}
+.newbest{background:var(--hi);border:2.5px solid var(--ink);padding:0 10px;font-size:22px;transform:rotate(-3deg)}
+text.burst{font-weight:700}text.hint{font-size:15px}
+
+.about{background:#fff;border:2.5px solid var(--ink);border-radius:12px;padding:12px 14px;display:grid;gap:8px;margin-right:8px}
+.about h2{font:700 15px Fredoka,sans-serif;letter-spacing:.08em;text-transform:uppercase;margin:0}
+.about p{margin:0;font-size:15px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips span{font:700 17px Gaegu,cursive;border:2px solid var(--ink);border-radius:99px;padding:0 10px;background:var(--paper)}
+.chips span.seen{background:var(--hi)}
+.stats{font-size:14px;color:#555}
+@media(prefers-reduced-motion:reduce){.cmd,.stamp,.pop{animation:none}.fuse i,.lives i{transition:none}}
+</style>
+</head>
+<body>
+<main>
+ <nav class="toprow"><a class="eyebrow" href="./">← The Puzz</a><button class="mute" id="mute" aria-pressed="false">Sound on</button></nav>
+ <div class="dev" id="dev">
+  <div class="hud"><div class="lives" id="lives" aria-label="Lives"></div><div class="score" id="score" aria-live="polite">0</div></div>
+  <svg viewBox="0 0 300 300" aria-label="Game screen"></svg>
+  <div class="fuse" id="fuse"></div>
+  <div class="ov" id="ov"></div>
+ </div>
+ <section class="about">
+  <h2>How it works</h2>
+  <p>Tiny fidgets, five seconds each. Read the word, do the thing. Every five games it gets faster and the games get trickier, until nobody can keep up. Four lives. Clear one fast and clean for a <b>crisp</b>.</p>
+  <p class="stats" id="stats"></p>
+  <h2>In the box</h2>
+  <div class="chips" id="chips"></div>
+ </section>
+</main>
+<script src="fidgetware-games.js?v=50330da1"></script>
+<script>
+{
+const {SFX,SK,GAMES,LIST,BUILT,MUTE}=window.FW;
+const $=id=>document.getElementById(id),esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const dev=$('dev'),svg=dev.querySelector('svg'),ov=$('ov'),fz=$('fuse'),sk=SK.doodle,LIVES=4;
+const KEY='fidgetware',load=()=>{try{return JSON.parse(localStorage.getItem(KEY))||{}}catch(e){return{}}},save=s=>{try{localStorage.setItem(KEY,JSON.stringify(s))}catch(e){}};
+let rec=Object.assign({best:0,runs:0,crisp:0,seen:[]},load());
+// Every built game, with its name from the list.
+const ALL=[];Object.entries(LIST).forEach(([s,a])=>a.forEach(([cmd,name],i)=>{const k=BUILT[s+'-'+i];if(k)ALL.push({key:k,cmd,name})}));
+
+// Sound toggle, remembered on this device.
+MUTE.on=!!rec.mute;const muteBtn=$('mute');
+const showMute=()=>{muteBtn.textContent=MUTE.on?'Sound off':'Sound on';muteBtn.setAttribute('aria-pressed',MUTE.on)};showMute();
+muteBtn.onclick=()=>{MUTE.on=!MUTE.on;rec.mute=MUTE.on;save(rec);showMute()};
+
+fz.innerHTML=Array.from({length:8},(_,i)=>`<i style="background:${sk.cols[i%6]}"></i>`).join('');const fuse=[...fz.children];
+function info(){$('chips').innerHTML=ALL.map(g=>`<span class="${rec.seen.includes(g.key)?'seen':''}" title="${esc(g.name)}">${esc(g.cmd)}</span>`).join('');
+ $('stats').textContent=rec.runs?`Best run: ${rec.best} · ${rec.runs} run${rec.runs==1?'':'s'} played · ${rec.crisp} crisp clears. Yellow ones you've met.`:'Yellow ones are the games you have met.'}
+info();
+
+// The run. score = games cleared; speed and level follow it exactly as on the tuning bench.
+const R={state:'title',score:0,lives:LIVES,crisp:0,bag:[],last:null,g:null,ctx:null,T:0,t0:0,done:true,lostTo:null,timers:[]};
+const speed=()=>1+R.score*.07,level=()=>R.score<5?1:R.score<10?2:3;
+const later=(fn,ms)=>R.timers.push(setTimeout(fn,ms));
+const hud=()=>{$('lives').innerHTML=Array.from({length:LIVES},(_,i)=>`<i class="${i<R.lives?'':'gone'}"></i>`).join('');$('lives').setAttribute('aria-label',`${R.lives} lives left`);$('score').textContent=R.score};
+function pick(){if(!R.bag.length){R.bag=ALL.map(g=>g.key).sort(()=>Math.random()-.5);if(R.bag[R.bag.length-1]===R.last)R.bag.unshift(R.bag.pop())}return R.bag.pop()}
+
+// A doodle of the desk between games: a big face and the score.
+function between(mood,msg,sub){R.state='between';R.g=null;fuse.forEach(f=>f.classList.remove('p'));hud();
+ svg.innerHTML=`<g>${sk.shape('circle','cx="150" cy="150" r="86"',mood==='sad'?'#ff8787':mood==='wow'?'#b197fc':'#ffd43b')}${sk.face(150,150,72,mood)}</g>`;
+ ov.className='ov on between';ov.innerHTML=msg?`<div class="box" style="margin-top:-190px"><b class="pop">${esc(msg)}</b>${sub?`<small>${esc(sub)}</small>`:''}</div>`:''}
+
+function start(){R.timers.forEach(clearTimeout);R.timers=[];Object.assign(R,{score:0,lives:LIVES,crisp:0,bag:[],last:null,lostTo:null});
+ SFX.boing();between('happy','Ready?');later(next,1100)}
+
+function next(){const key=pick();R.last=key;if(!rec.seen.includes(key)){rec.seen.push(key);save(rec)}
+ const sp=speed(),ctx=R.ctx={sk,svg,level:level(),speed:sp,mood:'idle',win:x=>end(true,x),fail:()=>end(false)};
+ R.g=GAMES[key](ctx);R.T=ctx.T=R.g.T||5000/sp;R.t0=ctx.t0=performance.now();R.done=false;R.state='play';
+ ov.className='ov on cmdm';ov.innerHTML=`<b class="cmd">${esc(R.g.cmd)}</b>`;later(()=>{if(R.state==='play')ov.className='ov'},Math.max(350,800/sp))}
+
+function end(win,crisp){if(R.done)return;R.done=true;R.state='react';R.ctx.mood=win?(crisp?'wow':'happy'):'sad';
+ if(win){SFX.win();R.score++;if(crisp){SFX.crisp();R.crisp++}}else{SFX.fail();SFX.buzz(60);R.lives--;R.lostTo=R.last}
+ hud();ov.className='ov on res';ov.innerHTML=win?(crisp?'<b class="stamp">Crisp!</b>':'<b class="stamp ok">Nice!</b>'):'<b class="stamp bad">Oops!</b>';
+ const sp=speed(),wait=Math.max(450,750/Math.sqrt(sp));
+ later(()=>{if(!R.lives)return over();
+  let msg=null;if(win&&R.score===5)msg='Trickier!';else if(win&&R.score===10)msg='Trickiest!';else if(win&&R.score%5===0)msg='Faster!';
+  between(win?(crisp?'wow':'happy'):'sad',msg,msg&&R.score>=10&&R.score%5===0&&R.score!==10?`speed ×${sp.toFixed(2)}`:'');
+  later(next,Math.max(550,(msg?1300:1000)/Math.sqrt(sp)))},wait)}
+
+function over(){const nb=R.score>rec.best;rec.runs++;rec.crisp+=R.crisp;if(nb)rec.best=R.score;save(rec);info();
+ between('dizzy');R.state='over';const lost=ALL.find(g=>g.key===R.lostTo);
+ ov.className='ov on menu';ov.innerHTML=`<div class="box"><b class="big">Game over</b><span class="logo" style="font-size:72px">${R.score}</span>
+  <small>${R.score===1?'game':'games'} cleared${R.crisp?` · ${R.crisp} crisp`:''}</small>${nb&&R.score?'<b class="newbest">New best!</b>':`<small>Best: ${rec.best}</small>`}
+  ${lost?`<small>Last one: ${esc(lost.cmd)}</small>`:''}<button class="go" id="go">Again</button><small>or press space</small></div>`}
+
+function title(){R.state='title';hud();svg.innerHTML='';
+ ov.className='ov on menu';ov.innerHTML=`<div class="box"><b class="logo"><span>Fidget</span><span>Ware</span></b>
+  <span class="sub">Tiny fidgets, five seconds each, faster and faster.</span><button class="go" id="go">Play</button>${rec.best?`<small>Best: ${rec.best}</small>`:'<small>or press space</small>'}</div>`}
+
+const P=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left)/r.width*300,y:(e.clientY-r.top)/r.height*300,t:performance.now(),e}};
+svg.addEventListener('pointerdown',e=>{if(!R.g||R.done)return;e.preventDefault();R.g.down&&R.g.down(P(e));try{svg.setPointerCapture(e.pointerId)}catch(_){}});
+svg.addEventListener('pointermove',e=>{if(R.g&&!R.done&&R.g.move)R.g.move(P(e))});
+addEventListener('pointerup',e=>{if(R.g&&!R.done&&R.g.up)R.g.up(P(e))});
+addEventListener('pointercancel',e=>{if(R.g&&!R.done&&R.g.up)R.g.up(P(e))});
+ov.addEventListener('click',e=>{if(e.target.closest('#go'))start()});
+addEventListener('keydown',e=>{if(e.code==='Space'&&(R.state==='title'||R.state==='over')&&!/^(BUTTON|A)$/.test(document.activeElement.tagName)){e.preventDefault();start()}});
+// A game in progress isn't fair to lose while the tab is hidden: stop the run and go back to the title.
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&R.state!=='title'&&R.state!=='over'){R.timers.forEach(clearTimeout);R.timers=[];R.g=null;R.done=true;title()}});
+const loop=now=>{requestAnimationFrame(loop);if(!R.g||(R.state!=='play'&&R.state!=='react'))return;R.g.draw(now);
+ if(R.state==='play'){const f=(now-R.t0)/R.T;fuse.forEach((el,i)=>el.classList.toggle('p',f>=(i+1)/8));if(f>=1&&!R.done)R.g.timeout?R.g.timeout():end(false)}};
+requestAnimationFrame(loop);
+title();
+}
+</script>
+</body>
+</html>
