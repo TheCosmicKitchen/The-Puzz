@@ -4,13 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>gRiddle · The Puzz</title>
-<meta name="description" content="Closing time at your diner, and the tickets got mixed up. Question the staff before the coffee runs out and work out whose is whose.">
+<meta name="description" content="Closing time at your diner, and the tickets got mixed up. Work out whose is whose from what the staff saw. All logic, no guessing.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bagel+Fat+One&family=Figtree:wght@500;700;800&display=swap">
 <style>
 /* Whose ticket is it? Rules and puzzle maker live in griddle-rules.js (P.rules is the house rule, or on Hard the three it could be). No streaks or stats yet.
    Each ticket carries its own evidence and a row of the diners' faces: tap one once to rule them out, twice to pick them.
-   Clues always come back to a diner, and everything else you need is printed on the tickets. Coffee refills are the only thing you spend. */
+   It's all logic: the facts are all there from the start, there's one answer, and nothing on the page does the working out for you. */
 *{box-sizing:border-box}
 :root{--yolk:#FFC928;--ink:#2A1710;--soft:#75594B;--card:#FFFDF6;--seg:#F3E9D8;--iron:#38333B;--iron2:#28242B;--mint:#9ADBCB;--red:#DD3A12;--red-lo:#96230A;color-scheme:light}
 body{margin:0;background:var(--yolk);color:var(--ink);font:600 15px/1.35 Figtree,system-ui,sans-serif}
@@ -19,9 +19,7 @@ button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:poin
 h1,h2,.fat{font-family:"Bagel Fat One",sans-serif;font-weight:400;margin:0}svg{display:block}
 .wrap{max-width:430px;margin:0 auto}
 nav{display:flex;justify-content:space-between;align-items:center}nav a,nav button{min-height:44px;display:inline-flex;align-items:center;color:var(--ink);text-decoration:none;font-weight:700}
-.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
 h1{font-size:34px;line-height:1}h1 i{font-style:normal;color:var(--red)}
-.pot{display:grid;justify-items:end;gap:3px;font-weight:800;font-size:14.5px;line-height:1}.pot div{display:flex;gap:3px}.pot svg{width:27px;height:25px}
 .say{background:var(--card);border-radius:16px;padding:7px 12px 7px 7px;min-height:62px;display:grid;grid-template-columns:48px 1fr;gap:9px;align-items:center;line-height:1.32}.say b{font:400 18px/1.2 "Bagel Fat One"}.say>svg{width:48px;height:48px;border-radius:12px;background:var(--mint)}
 /* the house rule, chalked up fresh every night */
 .chalk{background:#2B3B36;border:5px solid #A8692F;border-radius:14px;color:#F7F4E8;padding:9px 13px 10px 10px;display:grid;grid-template-columns:50px 1fr;gap:11px;align-items:center;line-height:1.33}.chalk h2{font-size:19px;line-height:1.1;color:#FFE48A;margin-bottom:2px}.chalk .pic{width:50px;height:50px;border-radius:12px;display:grid;place-items:center;position:relative;overflow:hidden}.chalk .pic.mint{background:var(--mint)}.chalk .pic>svg{width:48px;height:48px}.chalk .pic.food{background:#F3E9D8}.chalk .pic.food>svg{width:36px;height:36px}.chalk .gone::after{content:"";position:absolute;width:62px;height:5px;border-radius:3px;background:var(--red);rotate:-45deg}.chalk .w svg{background:#F3E9D8;border-radius:5px}
@@ -30,7 +28,7 @@ h1{font-size:34px;line-height:1}h1 i{font-style:normal;color:var(--red)}
 .hr.x,.hr.auto{color:#A9B7B0}.hr.x b,.hr.auto b{color:#B9B08A}.hr.x b{text-decoration:line-through 2.5px var(--red)}.hr.x .pic,.hr.auto .pic{opacity:.4}.hr.x .tickbox{color:#FF7A5C;border-color:#FF7A5C}.hr.v{background:var(--yolk);color:var(--ink)}.hr.v b{color:var(--ink)}.hr.v .tickbox{background:var(--ink);border-color:var(--ink);color:var(--yolk)}.hr.v .pic:not(.mint,.food){background:#2B3B36}
 .hr.right{background:#7FD3A0;color:var(--ink)}.hr.wrong{background:#F08A6B;color:var(--ink)}.hr.miss{background:#DDF3E5;color:var(--ink);box-shadow:inset 0 0 0 3px #1D6B41}.hr.right b,.hr.wrong b,.hr.miss b{color:var(--ink);text-decoration:none}.hr.miss .pic{opacity:1}.hr.miss .pic:not(.mint,.food),.hr.right .pic:not(.mint,.food),.hr.wrong .pic:not(.mint,.food){background:#2B3B36}.hr.miss .tickbox{color:#1D6B41;border-color:#1D6B41}
 /* what you know */
-.know{background:var(--card);border-radius:16px;padding:11px 14px 8px}.know h2{font-size:18px;line-height:1.1;margin-bottom:5px}.know ul{margin:0;padding:0;list-style:none}.know li{padding:5px 0 5px 17px;border-top:1.5px dashed #E1D3BC;position:relative;line-height:1.32}.know li::before{content:"";position:absolute;left:3px;top:12px;width:6px;height:6px;border-radius:50%;background:var(--red)}
+.know{background:var(--card);border-radius:16px;padding:11px 14px 8px}.know h2{font-size:18px;line-height:1.1;margin-bottom:5px}.know ul{margin:0;padding:0;list-style:none}.know li{padding:5px 0 5px 32px;border-top:1.5px dashed #E1D3BC;position:relative;line-height:1.32}.know li>svg{position:absolute;left:0;top:3px;width:24px;height:24px;border-radius:7px;background:var(--mint)}
 .w{white-space:nowrap}.w svg{display:inline-block;width:19px;height:19px;vertical-align:-4px;margin-right:2px}
 /* the tickets, hanging off the rail */
 .rail{background:var(--iron);border-radius:18px;padding:0 8px 10px;box-shadow:0 5px 0 var(--iron2);display:grid;gap:9px}.rail::before{content:"";height:9px;margin:9px 0 -13px;border-radius:5px;background:linear-gradient(#D9D3DC,#8C8492);z-index:1;grid-column:1/-1}
@@ -45,33 +43,27 @@ h1{font-size:34px;line-height:1}h1 i{font-style:normal;color:var(--red)}
 .f.v{background:var(--yolk);box-shadow:inset 0 0 0 3px var(--ink)}.f.v span{background:var(--ink);color:var(--yolk)}
 .f.right{background:#7FD3A0;box-shadow:inset 0 0 0 3px #1D6B41}.f.right span{background:#1D6B41;color:#fff}.f.wrong{background:#F08A6B;box-shadow:inset 0 0 0 3px var(--red-lo)}.f.wrong span{background:var(--red-lo);color:#fff}.f.miss{background:#DDF3E5;box-shadow:inset 0 0 0 3px #1D6B41}.f.miss span{color:#1D6B41}.f.miss>svg:first-child{opacity:1;filter:none}
 @media (max-width:379px){.tk{grid-template-columns:56px minmax(0,1fr);gap:0 6px}.ate svg{width:56px;height:56px}.has .tag{padding:5px}.has .tag+.tag{margin-left:3px}}
-/* asking */
-.asks{display:grid;grid-template-columns:1fr 1fr;gap:7px}
-.ask{background:var(--red);color:var(--card);border-radius:15px;box-shadow:0 4px 0 var(--red-lo);padding:6px 8px 9px 6px;display:grid;grid-template-columns:36px 1fr;grid-template-rows:auto 1fr;gap:4px 7px;text-align:left;min-height:88px;line-height:1.24;font-weight:700;font-size:14.5px}
-.ask>svg{width:36px;height:36px;border-radius:9px;background:var(--mint)}.ask .who{align-self:center;display:flex;justify-content:space-between;align-items:center;gap:4px}.ask .who b{font:400 16.5px/1 "Bagel Fat One"}.ask em{display:flex;gap:2px;font-style:normal}.ask em svg{width:20px;height:19px}
-.ask .q{grid-column:1/-1;align-self:start;padding-left:2px}.ask .w svg{background:var(--card);border-radius:5px}
-.ask:active{translate:0 3px;box-shadow:none}
-.ask:disabled{cursor:default;translate:none;box-shadow:none;background:#E0AE1F;color:#5B4306}.ask:disabled>svg{opacity:.55}.ask:disabled em svg{opacity:.5}
-.ask.done:disabled{background:var(--card);color:var(--ink)}.ask.done>svg{opacity:1}.ask.done em{background:var(--ink);color:var(--yolk);font:400 15px/1 "Bagel Fat One";padding:5px 8px;border-radius:8px}
+/* handing out */
 .big{min-height:54px;border-radius:16px;background:var(--ink);color:var(--yolk);font:400 20px/1.1 "Bagel Fat One";box-shadow:0 4px 0 #000;width:100%}.big:active{translate:0 3px;box-shadow:none}.big:disabled{background:#E0AE1F;color:#5B4306;box-shadow:none;cursor:default;translate:none}
-.end{background:var(--card);border-radius:18px;padding:14px 15px 15px}.end h2{font-size:27px;line-height:1.08}.end p{margin:4px 0 9px}.end ol{list-style:none;margin:0 0 11px;padding:0}.end li{display:grid;grid-template-columns:1fr auto;gap:12px;border-top:1.5px solid var(--seg);padding:6px 0;line-height:1.3}.end li b{white-space:nowrap}
+.end{background:var(--card);border-radius:18px;padding:14px 15px 15px}.end h2{font-size:27px;line-height:1.08}.end p{margin:4px 0 9px}.end ul{margin:0 0 12px;padding:0;list-style:none}.end li{border-top:1.5px solid var(--seg);padding:6px 0;line-height:1.3}
 .foot{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.foot button{height:44px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--ink);font-weight:800}.foot .on{background:var(--ink);color:var(--yolk)}
 .col{display:grid;gap:9px;align-content:start;min-width:0}
-.wide{display:grid;max-width:900px;grid-template-columns:1fr 1fr;gap:10px 22px;padding:12px 11px 28px}.wide nav,.head{grid-column:1/-1}.c1{order:2}
-/* phones: the tickets fill the page, and the rules, clues and staff sit on a counter that stays at the bottom of the screen */
+.wide{display:grid;max-width:900px;grid-template-columns:1fr 1fr;gap:10px 22px;padding:12px 11px 28px}.wide nav{grid-column:1/-1}.wide nav h1{font-size:34px}.c1{order:2}
+/* phones: the tickets fill the page, and the rules and facts sit on a counter that stays at the bottom of the screen */
 .phone{display:flex;flex-direction:column;gap:8px;padding:0 8px;min-height:100dvh}.phone nav{margin-bottom:-4px}.phone nav h1{font-size:30px}
 .phone .rail{gap:4px;padding:0 7px 7px;border-radius:15px}.phone .rail::before{height:7px;margin:7px 0 -7px}
 .phone .tk{padding:6px 7px 5px;grid-template-columns:58px minmax(0,1fr);gap:0 7px}.phone .ate{gap:2px;font-size:12.5px}.phone .ate svg{width:54px;height:54px}.phone .has{height:25px;margin:1px 0 3px}.phone .f{height:44px}.phone .f>svg:first-child{top:1px;width:38px;height:41px}.phone .f .cross{top:1px;width:29px;height:29px}
-.dock{position:sticky;bottom:0;z-index:5;margin:auto -8px 0;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#8A5222;border-top:4px solid #6B3C15;border-radius:16px 16px 0 0;box-shadow:0 -5px 14px rgb(42 23 16/.3);display:grid;gap:7px;--off:#E3B98C}
+.dock{position:sticky;bottom:0;z-index:5;margin:auto -8px 0;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#8A5222;border-top:4px solid #6B3C15;border-radius:16px 16px 0 0;box-shadow:0 -5px 14px rgb(42 23 16/.3);display:grid;gap:7px}
 .panel{max-height:58dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:12px;display:grid;gap:5px;min-width:0}.panel.in{animation:rise .16s ease-out}@keyframes rise{from{translate:0 14px;opacity:.4}}@media (prefers-reduced-motion:reduce){.panel.in{animation:none}}
-.tabs{display:flex;gap:6px}.tab{flex:1 1 auto;min-height:46px;border-radius:12px;background:#6B3C15;color:#FFFDF6;font:400 17px/1 "Bagel Fat One";display:flex;align-items:center;justify-content:center;gap:7px;padding:0 9px;white-space:nowrap}.tab .cups{display:flex;gap:2px}.tab .cups svg{width:21px;height:20px}.tab .chev{width:13px;height:9px;flex:none}
-.tab.on{box-shadow:inset 0 0 0 2.5px #FFFDF6}.tab.on.rules{background:#2B3B36;color:#FFE48A}.tab.on.clues{background:var(--card);color:var(--ink)}.tab.on.ask-tab{background:var(--red)}
+.tabs{display:flex;gap:6px}.tab{flex:1 1 auto;min-height:46px;border-radius:12px;background:#6B3C15;color:#FFFDF6;font:400 17px/1 "Bagel Fat One";display:flex;align-items:center;justify-content:center;gap:7px;padding:0 9px;white-space:nowrap}.tab .chev{width:13px;height:9px;flex:none}
+.tab.on{box-shadow:inset 0 0 0 2.5px #FFFDF6}.tab.on.rules{background:#2B3B36;color:#FFE48A}.tab.on.facts{background:var(--card);color:var(--ink)}
 .dock .chalk{border:0;border-radius:11px;padding:7px 11px 8px 8px;grid-template-columns:44px 1fr;font-size:14.5px;line-height:1.28}.dock .chalk h2{font-size:17px}.dock .chalk .pic{width:44px;height:44px}.dock .chalk .pic>svg{width:42px;height:42px}
 .dock .secret{padding:8px 6px 6px}.dock .secret h2{margin-bottom:0}.dock .hr{margin-top:4px;min-height:48px;padding:4px 7px 4px 5px;font-size:14px;line-height:1.24}.dock .hr .pic{width:38px;height:38px}.dock .hr .pic>svg{width:36px;height:36px}.dock .hr .pic.food>svg{width:28px;height:28px}
-.dock .know{border-radius:11px;padding:4px 11px 5px}.dock .know h2{display:none}.dock .know li{padding:4px 0 4px 15px;font-size:14.5px;line-height:1.28}.dock .know li:first-child{border-top:0}.dock .know li::before{left:1px;top:10.5px}.know .heard::before{background:#8A5222}.know .heard b{font-weight:800}
-.strip{color:#FFFDF6;font-size:14.5px;line-height:1.25;padding:1px 4px}.strip b{font:400 17px/1.15 "Bagel Fat One";margin-right:3px}
-.dock .asks{grid-template-columns:1fr;gap:5px}.dock .ask{grid-template-columns:34px minmax(0,1fr) auto;grid-template-rows:auto;gap:8px;align-items:center;min-height:46px;padding:4px 9px 4px 5px;border-radius:11px;box-shadow:none;font-size:14.5px;line-height:1.22}.dock .ask>svg{width:34px;height:34px}.dock .ask .q{grid-column:auto;align-self:center;padding:0}.dock .ask .q b{font:400 15.5px/1 "Bagel Fat One"}.dock .ask.done em{max-width:112px;text-align:center}.dock .ask:disabled:not(.done){background:#6B3C15;color:#E9D2BA}.dock .ask:active{translate:0 2px}
-@media (max-width:345px){.phone .tk{grid-template-columns:48px minmax(0,1fr);gap:0 5px;padding-inline:5px}.phone .ate{font-size:12px}.phone .ate svg{width:48px;height:48px}.phone .top{gap:5px}.phone .top b,.phone .top em{font-size:16px}.phone .top span{font-size:13.5px}.phone .top i{font-size:12px;margin-left:-2px}.phone .has .in{width:19px;height:19px}.phone .has .tag{font-size:12px;padding:5px 4px}.phone .faces{gap:3px}.phone .f span{font-size:12px;padding:1px 3px 0}.phone nav h1{font-size:26px}.tab{padding:0 6px;font-size:15.5px;gap:5px}.tab .cups svg{width:17px;height:16px}}
+.dock .know{border-radius:11px;padding:4px 10px 5px}.dock .know li{padding-block:4px;font-size:14.5px;line-height:1.28}
+@media (max-width:345px){.phone .tk{grid-template-columns:48px minmax(0,1fr);gap:0 5px;padding-inline:5px}.phone .ate{font-size:12px}.phone .ate svg{width:48px;height:48px}.phone .top{gap:5px}.phone .top b,.phone .top em{font-size:16px}.phone .top span{font-size:13.5px}.phone .top i{font-size:12px;margin-left:-2px}.phone .has .in{width:19px;height:19px}.phone .has .tag{font-size:12px;padding:5px 4px}.phone .faces{gap:3px}.phone .f span{font-size:12px;padding:1px 3px 0}.phone nav h1{font-size:26px}.tab{padding:0 6px;font-size:15.5px;gap:5px}}
+.hint,.onego{margin:0;font-weight:700;font-size:14.5px;line-height:1.3;text-align:center}.hint .no,.hint .yes{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;vertical-align:middle;margin-top:-3px;background:var(--card)}.hint .cross{width:16px;height:16px}.hint .yes{background:var(--ink);color:var(--yolk);font-size:14px;line-height:1}.phone .hint{margin:-2px 0 -1px;font-size:14px}.phone .onego{margin-top:-1px}
+.know h2 small,.chalk small{font:700 13px/1.2 Figtree,system-ui,sans-serif}.know h2 small{color:var(--soft);margin-left:5px}.chalk small{display:block;color:#C9D6CF;margin-bottom:1px}.dock .know h2{font-size:16.5px;margin:3px 0 3px}
+.steps{list-style:none;margin:0 0 9px;padding:0;display:grid;gap:8px}.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:11px;align-items:center;line-height:1.32}.steps i{width:44px;height:44px;border-radius:12px;background:var(--seg);display:grid;place-items:center;position:relative;overflow:hidden}.steps i svg{width:28px;height:28px}.steps .s1{background:var(--mint)}.steps .s1>svg:first-child{width:40px;height:42px;align-self:end}.steps .s1 .cross{position:absolute;top:6px;left:6px;width:32px;height:32px}.steps .s0{background:var(--mint)}.steps .s0 svg{width:42px;height:42px}.steps .s2{background:var(--iron)}.steps .s2 svg{width:36px;height:36px}dialog .small{font-size:14px;color:var(--soft)}
 dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:18px 20px;width:min(410px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}dialog::backdrop{background:rgb(42 23 16/.62)}dialog h2{font-size:25px;margin-bottom:5px}dialog p{margin:0 0 9px;line-height:1.38}
 .key{display:grid;grid-template-columns:repeat(5,1fr);gap:6px 2px;margin:0 0 13px;font-size:13px;text-align:center;line-height:1.1}.key svg{width:26px;height:26px;margin:0 auto 2px}
 </style>
@@ -81,18 +73,18 @@ dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);paddi
 <body>
 <div class="wrap" id="app"></div>
 <dialog id="how"><h2>Whose ticket is it?</h2>
-  <p>It’s closing time at your diner and the tickets got mixed up. Give each one to the right person. <b>You only get one go.</b></p>
-  <p><b>A ticket</b> shows what they ate, what they left, the bill, the tip, their booth and their server. Lower numbers ordered first.</p>
-  <p><b>The chalkboard</b> has tonight’s house rule. It beats what’s printed. On Hard there are three, and you have to work out which one is on.</p>
-  <p><b>The clues</b> are always true, but leave a few ways it could be. Tap a face once to rule them out, twice to pick them.</p>
-  <p><b>Ask the staff</b> anything on their cards. It costs a coffee refill to keep everyone waiting, or two for Mim to look up a whole answer.</p>
-  <p><b>There’s always a sure way</b> to get it right, but the first question matters most.</p>
+  <p>The tickets at your diner got mixed up. Work out whose is whose.</p>
+  <ol class="steps" id="steps">
+    <li><span><b>The facts</b> are what your staff saw. They’re all true. So is the house rule, even when a ticket says different.</span></li>
+    <li><span><b>Tap a face</b> to keep notes: once for no, twice for yes. If Gil can’t have onion, cross Gil off every ticket with onion.</span></li>
+    <li><span><b>Hand out the tickets</b> when every one has a name. You get one go.</span></li></ol>
+  <p class="small">It’s all logic: there’s one answer, and you never have to guess. Lower numbers ordered first. On Hard, only one of the three house rules is on, so work that out too.</p>
   <div class="key" id="key"></div>
   <button class="big" id="ok">Open up</button></dialog>
 <script src="puzz-core.js?v=42c25c62"></script>
-<script src="griddle-rules.js?v=8f5096ed"></script>
+<script src="griddle-rules.js?v=e9dd5d0e"></script>
 <script>
-const {LEVELS,STAFF,STUFF,LEFT,makePuzzle,answer,still,starts,allOrders}=Griddle;
+const {LEVELS,STAFF,STUFF,LEFT,makePuzzle}=Griddle;
 // ---- people
 const LOOKS={
  Al:{skin:'#F2C6A0',hair:'#7A4A2B',cut:'short',shirt:'#2F6DB5',hat:'cap',hatc:'#D63A2F',beard:1},Bea:{skin:'#8E5A3B',hair:'#2B1A17',cut:'curly',shirt:'#F2B233',glasses:1},Cy:{skin:'#E9B48A',hair:'#2B1A17',cut:'short',shirt:'#6B8F3C',hat:'beanie',hatc:'#7B55B0',glasses:1},Dot:{skin:'#F6D3B8',hair:'#D9D4D0',cut:'bun',shirt:'#C2467C'},
@@ -141,73 +133,64 @@ const ART={
 const down='a4 4 0 0 0 0 8',along='a4 4 0 0 1 8 0',BITE=['','M-4 20'+along.repeat(3)+down.repeat(3)+'H-4Z','M20 -4'+down.repeat(6)+'H-4V-4Z','M20 -4'+down.repeat(3)+along.repeat(3)+'V44H-4V-4Z'];
 const CRUMBS='<g fill="#C9A06B"><circle cx="14" cy="16" r="1.300"/><circle cx="25" cy="23" r="1.500"/><circle cx="18" cy="27" r="1"/><circle cx="27" cy="13" r="1"/></g>';
 let clip=0;const plate=(id,left,label)=>{const c='b'+clip++;return `<svg viewBox="0 0 50 50" role="img" aria-label="${label}"><circle cx="25" cy="26" r="23" fill="#D3C8BA"/><circle cx="25" cy="24.500" r="23" fill="#fff"/><circle cx="25" cy="24.500" r="18" fill="none" stroke="#EDE5D8" stroke-width="1.500"/><g transform="translate(7.500 7) scale(.875)">${DISH[id]||''}${left?`<clipPath id="${c}"><path d="${BITE[left]}"/></clipPath><g clip-path="url(#${c})">${ART[id]}</g>`:CRUMBS}</g></svg>`};
-const cup=on=>`<svg viewBox="0 0 40 38" aria-hidden="true"><path d="M28 13h3a6 6 0 0 1 0 12h-4" fill="none" style="stroke:${on?'#fff':'var(--off,#B98A12)'}" stroke-width="${on?4.500:2.500}"/><path d="M4 9h25v15a11 11 0 0 1-11 11h-3A11 11 0 0 1 4 24Z" fill="${on?'#fff':'none'}" style="stroke:${on?'#fff':'var(--off,#B98A12)'}" stroke-width="2.500"/>${on?'<ellipse cx="16.500" cy="10" rx="10.500" ry="4.200" fill="#6B3514"/>':''}</svg>`,cross='<svg class="cross" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7l18 18M25 7 7 25" stroke="#DD3A12" stroke-width="5" stroke-linecap="round"/></svg>';
+const cross='<svg class="cross" viewBox="0 0 32 32" aria-hidden="true"><path d="M7 7l18 18M25 7 7 25" stroke="#DD3A12" stroke-width="5" stroke-linecap="round"/></svg>';
 
 // ---- the chalkboard: a face when the rule is about somebody, the food when it's about an ingredient, otherwise a chalk drawing
 const CHALK={critic:'<path d="M9 6h22v34H9Z"/><path d="M14 14h12M14 21h12M14 28h7"/><path d="M41 14 28 33l-2 7 6-3 13-20Z"/>',sick:'<path d="M20 28V10a5 5 0 0 1 10 0v18a9 9 0 1 1-10 0Z"/><path d="M25 16v19"/><circle cx="25" cy="35" r="3"/><path d="M36 11h6M36 18h4M36 25h6"/>',shared:'<path d="M9 7v9c0 5 8 5 8 0V7M13 7v34M39 7v9c0 5-8 5-8 0V7M35 7v34"/><path d="M21 24h6M24 21v6"/>',backwards:'<path d="M12 8h24v32l-4-3-4 3-4-3-4 3-4-3-4 3Z"/><path d="M30 29V16M24 22l6-6 0 0 0 0M30 16l5 5"/><path d="M18 17v12"/>'};
 function pic(k){const d=k.d!=null&&P.who[k.d],food=k.id==='special'||k.id==='ranout';
   return `<span class="pic ${d?'mint':food?'food':''} ${k.id==='ranout'?'gone':''}">${d?guest(d):food?icon(k.i):`<svg viewBox="0 0 50 48" fill="none" stroke="#F7F4E8" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${CHALK[k.id]}</svg>`}</span>`}
-function board(){const e=S.end;if(!P.secret){const k=P.rules[0];return `<section class="chalk" aria-label="Tonight’s house rule">${pic(k)}<div><h2>${k.title}</h2>${words(k.text)}</div></section>`}
+function board(){const e=S.end;if(!P.secret){const k=P.rules[0];return `<section class="chalk" aria-label="Tonight’s house rule">${pic(k)}<div><small>Tonight’s house rule</small><h2>${k.title}</h2>${words(k.text)}</div></section>`}
   return `<section class="chalk secret" aria-label="House rules"><h2>Only one of these is on tonight</h2>${P.rules.map((k,i)=>{const v=S.rule[i],a=!v&&S.rule.includes(2),r=e&&P.truth[n()]===i;return `<button class="hr ${v===2?'v':v?'x':a?'auto':''} ${e?(v===2?(r?'right':'wrong'):r?'miss':''):''}" data-rule="${i}" data-key="r${i}" aria-label="${k.title}. ${k.text} ${v===2?'Picked':v||a?'Ruled out':'Not sure'}">${pic(k)}<span><b>${k.title}</b>${words(k.text)}</span><span class="tickbox" aria-hidden="true">${v===2||r?'✓':v?'×':''}</span></button>`}).join('')}</section>`}
 
 // ---- state
 let P,S;
-const n=()=>P.who.length,left=()=>P.cups-S.asked.reduce((a,i)=>a+P.asks[i].cost,0);
+const n=()=>P.who.length;
 let next=null;const later=window.requestIdleCallback?.bind(window)||(f=>setTimeout(f,400));
 function serveNight(level,seed){P=seed?makePuzzle(level,seed):next?.level===level?next:makePuzzle(level,newCode());next=null;later(()=>{if(next?.level!==P.level)next=makePuzzle(P.level,newCode())},{timeout:1500});   // the next night is made while you play this one
-  S={asked:[],mark:Array(P.who.length**2).fill(0),rule:P.rules.map(()=>0),end:null,tab:P.secret?'rules':'clues'};store.set('griddle-level',level);draw()}
+  S={mark:Array(P.who.length**2).fill(0),rule:P.rules.map(()=>0),end:null,tab:P.secret?'rules':'facts'};store.set('griddle-level',level);draw()}
 const M=(t,d)=>S.mark[t*n()+d],auto=(t,d)=>!M(t,d)&&P.who.some((_,k)=>k!==d&&M(t,k)===2||k!==t&&M(k,d)===2);
 function mark(t,d){const k=t*n()+d,v=(S.mark[k]+1)%3;if(v===2)P.who.forEach((_,i)=>{if(M(t,i)===2)S.mark[t*n()+i]=0;if(M(i,d)===2)S.mark[i*n()+d]=0});S.mark[k]=v}
 const chosen=()=>[...P.who.map((_,d)=>P.tix.findIndex((_,t)=>M(t,d)===2)),...(P.secret?[S.rule.indexOf(2)]:[])];   // who has which ticket and, on Hard, which rule is on
 function markRule(i){const v=(S.rule[i]+1)%3;if(v===2)S.rule=S.rule.map(x=>x===2?0:x);S.rule[i]=v}
 const wrongTickets=c=>P.who.filter((_,d)=>c[d]!==P.truth[d]).length;
-function send(){const c=chosen();S.end={c,won:c.every((t,d)=>t===P.truth[d]),ways:still(P,S.asked)}}
+function send(){const c=chosen();S.end={c,won:c.every((t,d)=>t===P.truth[d])}}
 
 // ---- page
 const wide=matchMedia('(min-width:860px)');wide.addEventListener('change',()=>draw());   // two columns on a computer; tickets over a counter on a phone
-const cups=k=>k===1?'1 refill':`${k} refills`;
-function sayHtml(){const last=S.asked.at(-1),l=left();
-  if(S.end)return['mim',S.end.won?'<b>“Everyone paid the right bill, boss!”</b>':wrongTickets(S.end.c)?`<b>“${wrongTickets(S.end.c)} people got the wrong ticket.”</b>`:'<b>“Right tickets, boss, but that wasn’t tonight’s rule.”</b>'];
-  if(last==null)return['mim','<b>“The tickets got mixed up, boss!”</b><br>'+(P.secret?'Work out whose is whose, and which rule is on.':'Work out what’s still possible, then ask us.')];
-  const q=P.asks[last];return[q.staff,`<b>“${answer(q,P.truth)}.”</b><br>${words(q.q)} ${l?`${cups(l)} left.`:'That’s the last of the coffee.'}`]}
+const sayHtml=()=>`<div class="say" id="say" role="status">${crew('mim')}<div><b>“${S.end.won?'Everyone paid the right bill, boss!':wrongTickets(S.end.c)?`${wrongTickets(S.end.c)} people got the wrong ticket.`:'Right tickets, boss, but that wasn’t tonight’s rule.'}”</b></div></div>`;
 function ticket(x,t){const e=S.end;
   return `<section class="tk" aria-label="Ticket ${x.no}"><div class="ate">${plate(x.id,x.left,x.n)}${LEFT[x.left]}</div><div><div class="top"><b>#${x.no}</b><span>${x.n}</span><em>$${x.$}</em><i>${x.tip?`+$${x.tip} tip`:'no tip'}</i></div>
   <div class="has"><span role="img" aria-label="${x.has.join(', ')}" style="display:flex;align-items:center">${x.has.map(i=>icon(i,'in')).join('')}</span><span class="tag">Booth ${x.booth}</span><span class="tag ${x.by}">${x.by}</span></div>
   <div class="faces">${P.who.map((w,d)=>{const v=M(t,d),a=auto(t,d),r=e&&P.truth[d]===t;return `<button class="f ${v===2?'v':v?'x':a?'auto':''} ${e?(v===2?(r?'right':'wrong'):r?'miss':''):''}" data-f="${t}-${d}" data-key="f${t}${d}" aria-label="Ticket ${x.no}, ${w.n}: ${v===2?'yes':v||a?'no':'not sure'}">${guest(w)}${v===1&&!r?cross:''}<span>${w.n}</span></button>`}).join('')}</div></div></section>`}
 let shown=null;   // the counter's open tab when the page was last drawn
-function draw(){const key=document.activeElement?.dataset?.key,big=wide.matches,l=left(),e=S.end,at=$('panel')?.scrollTop,app=$('app');app.className='wrap '+(big?'wide':'phone')+(e?' over':'');app.innerHTML=(big?wideHtml:phoneHtml)(l,e);
+function draw(){const key=document.activeElement?.dataset?.key,big=wide.matches,at=$('panel')?.scrollTop,app=$('app');app.className='wrap '+(big?'wide':'phone');app.innerHTML=(big?wideHtml:phoneHtml)(S.end);
   if(!big&&S.tab){if(S.tab===shown)$('panel').scrollTop=at||0;else $('panel').classList.add('in')}shown=big?null:S.tab;
   if(key)document.querySelector(`[data-key="${key}"]`)?.focus({preventScroll:true})}
-const logo='<h1 aria-label="gRiddle"><span aria-hidden="true">g<i>Riddle</i></span></h1>',pot=l=>Array.from({length:P.cups},(_,i)=>cup(i<l)).join(''),rail=()=>`<div class="rail" style="--n:${n()}">${P.tix.map(ticket).join('')}</div>`;
+const nav=()=>`<nav><a href="./">← The Puzz</a>${logo}<button data-do="how" data-key="how">How to play</button></nav>`,logo='<h1 aria-label="gRiddle"><span aria-hidden="true">g<i>Riddle</i></span></h1>',rail=()=>`<div class="rail" style="--n:${n()}">${P.tix.map(ticket).join('')}</div>`;
 const foot=()=>`<div class="foot">${Object.keys(LEVELS).map(k=>`<button data-level="${k}" data-key="l${k}" class="${P.level===k?'on':''}" aria-pressed="${P.level===k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`;
-const know=more=>`<section class="know"><h2>Clues</h2><ul>${[P.who.find(w=>w.no)].map(w=>`${w.n} can’t have ${w.no}.`).concat(P.clues.map(x=>x.text)).map(x=>`<li>${words(x)}</li>`).join('')}${more}</ul></section>`;
+const know=()=>`<section class="know"><h2>Facts <small>All true. Only one answer fits.</small></h2><ul><li>${guest(P.who.find(w=>w.no))}${words(P.can)}</li>${P.facts.map(x=>`<li>${crew(x.staff)}${words(x.text)}</li>`).join('')}</ul></section>`;   // each with the face of whoever saw it
+const hint=()=>S.end?'':`<p class="hint">Whose is it? Tap a face: once <span class="no">${cross}</span> for no, twice <span class="yes">✓</span> for yes.</p>`,oneGo=()=>'<p class="onego">Taps are just your notes. You get one go at this.</p>';
 function sendHtml(){const c=chosen(),dealt=c.slice(0,n()).every(t=>t>=0),ready=c.every(t=>t>=0);return !ready&&dealt&&!wide.matches?'<button class="big" data-tab="rules" data-open="1" data-key="send">Now pick tonight’s house rule</button>':`<button class="big" data-do="send" data-key="send" ${ready?'':'disabled'}>${ready?'Hand out the tickets':dealt?'Pick tonight’s house rule':'Pick someone for every ticket'}</button>`}
-function sayBox(){const[who,line]=sayHtml();return `<div class="say" id="say" role="status">${crew(who)}<div>${line}</div></div>`}
-function wideHtml(l,e){const asks=()=>`<div class="asks">${P.asks.map((q,i)=>{const d=S.asked.includes(i),off=q.cost>l;return `<button class="ask ${d?'done':''}" data-ask="${i}" data-key="a${i}" ${d||off?'disabled':''}>${crew(q.staff)}<span class="who"><b>${STAFF[q.staff].n}</b><em ${d?'':`role="img" aria-label="costs ${cups(q.cost)}"`}>${d?answer(q,P.truth):cup(1).repeat(q.cost)}</em></span><span class="q">${words(q.q)}</span></button>`}).join('')}</div>`;
-  return `<nav><a href="./">← The Puzz</a><button data-do="how" data-key="how">How to play</button></nav><div class="head">${logo}<div class="pot" role="img" aria-label="${cups(l)} left"><div>${pot(l)}</div>${l?'Refills left':'No refills left'}</div></div>
-  <div class="col c1">${board()}${know('')}</div><div class="col c2" style="grid-row:span 2">${rail()}</div><div class="col c3" style="order:3">${sayBox()}${e?endHtml():asks()+sendHtml()}${foot()}</div>`}
+const wideHtml=e=>`${nav()}<div class="col c1">${e?sayHtml()+endHtml():''}${board()}${know()}${e?'':sendHtml()+oneGo()}${foot()}</div><div class="col c2">${hint()}${rail()}</div>`;
 const chev='<svg class="chev" viewBox="0 0 13 9" aria-hidden="true"><path d="M1.500 2l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function phoneHtml(l,e){const last=S.asked.at(-1),names=P.secret?{rules:'Rules',clues:'Clues',ask:'Ask'}:{clues:'Rule and clues',ask:'Ask'};if(e)delete names.ask;
-  const heard=()=>S.asked.map(i=>{const q=P.asks[i];return `<li class="heard">${words(q.q)} <b>${answer(q,P.truth)}.</b></li>`}).join('');   // what the staff told you joins the clues, so it's never a tab away
-  const panel={rules:board,clues:()=>(P.secret?'':board())+know(heard()),ask:()=>`<div class="strip" id="say" role="status">${last==null?'<b>Ask the staff.</b> Each cup is a coffee refill.':`<b>“${answer(P.asks[last],P.truth)}.”</b> ${l?`${cups(l)} left.`:'That’s the last of the coffee.'}`}</div><div class="asks">${P.asks.map((q,i)=>{const d=S.asked.includes(i),off=q.cost>l;return `<button class="ask ${d?'done':''}" data-ask="${i}" data-key="a${i}" ${d||off?'disabled':''}>${crew(q.staff)}<span class="q"><b>${STAFF[q.staff].n}:</b> ${words(q.q)}</span><em ${d?'':`role="img" aria-label="costs ${cups(q.cost)}"`}>${d?answer(q,P.truth):cup(1).repeat(q.cost)}</em></button>`}).join('')}</div>`}[S.tab];
-  return `<nav><a href="./">← The Puzz</a>${logo}<button data-do="how" data-key="how">How to play</button></nav>${e?sayBox()+endHtml():''}${rail()}${e?'':sendHtml()}${foot()}
-  <div class="dock">${panel?`<div class="panel" id="panel">${panel()}</div>`:''}<div class="tabs">${Object.entries(names).map(([k,t])=>{const on=S.tab===k;return `<button class="tab ${on?'on':''} ${k==='ask'?'ask-tab':k}" data-tab="${k}" data-key="t${k}" aria-expanded="${on}">${t}${k==='ask'?`<span class="cups" role="img" aria-label="${cups(l)} left">${pot(l)}</span>`:''}${on?chev:''}</button>`}).join('')}</div></div>`}
-function endHtml(){const e=S.end,k=e.ways.length,fits=e.ways.some(w=>w.join()===e.c.join()),good=starts(P.ways,P.asks,P.cups);let w=P.ways;
-  const log=[`<li>The clues<b>${allOrders(n()).length*P.rules.length} → ${w.length} ways</b></li>`,...S.asked.map(i=>{const q=P.asks[i],b=w.length;w=w.filter(a=>q.f(a)===q.f(P.truth));return `<li><span>${STAFF[q.staff].n}: ${words(q.q)} ${answer(q,P.truth)}.</span><b>${b} → ${w.length}</b></li>`})],began=good.includes(P.asks[S.asked[0]]);
-  const h=e.won?(k===1?'Case closed!':'Right, by luck!'):wrongTickets(e.c)?'Wrong tickets':'Wrong house rule',p=e.won?(k===1?`And you knew it${left()?`, with ${cups(left())} to spare`:''}.`:`It could still have been ${k} ways.`):!wrongTickets(e.c)?`Tonight it was “${P.rules[P.truth[n()]].title}”.`:fits&&k>1?`It could still have been ${k} ways, so that was a guess.`:P.fooled(e.c,S.asked.map(i=>P.asks[i]))?`That fits what’s printed, but not tonight’s house rule: ${words(P.rules[0].text)}`:'Something you’d been told ruled that out.';
-  return `<div class="end"><h2>${h}</h2><p>${p}</p><ol>${log.join('')}</ol>${e.won&&k===1||began?'':`<p><b>A sure way to start:</b> ask ${STAFF[good[0].staff].n}, “${words(good[0].q)}”</p>`}<button class="big" data-do="new" data-key="new">Another night</button></div>`}
+function phoneHtml(e){const names=P.secret?{rules:'Rules',facts:'Facts'}:{facts:'Facts'},panel={rules:board,facts:()=>(P.secret?'':board())+know()}[S.tab];
+  return `${nav()}${e?sayHtml()+endHtml():hint()}${rail()}${e?'':sendHtml()+oneGo()}${foot()}
+  <div class="dock">${panel?`<div class="panel" id="panel">${panel()}</div>`:''}<div class="tabs">${Object.entries(names).map(([k,t])=>{const on=S.tab===k;return `<button class="tab ${on?'on':''} ${k}" data-tab="${k}" data-key="t${k}" aria-expanded="${on}">${t}${on?chev:''}</button>`}).join('')}</div></div>`}
+function endHtml(){const{won,c}=S.end,broke=P.breaks(c),fooled=!won&&P.fooled(c);   // a wrong answer always goes against something you were told
+  return `<div class="end"><h2>${won?'Case closed!':wrongTickets(c)?'Wrong tickets':'Wrong house rule'}</h2><p>${won?'Every ticket’s with the right person.':fooled?`That fits what’s printed, but not tonight’s house rule: ${words(P.rules[0].text)}`:`Your answer goes against ${broke.length>1?'these facts':'this fact'}:`}</p>${won||fooled?'':`<ul>${broke.map(t=>`<li>${words(t)}</li>`).join('')}</ul>`}${!won&&P.secret?`<p>Tonight’s rule was “${P.rules[P.truth[n()]].title}”.</p>`:''}<button class="big" data-do="new" data-key="new">Another night</button></div>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
-  if(b.id==='ok'){store.set('griddle-seen',1);return $('how').close()}
+  if(b.id==='ok'){store.set('griddle-seen2',1);return $('how').close()}
   if(d.do==='how')return $('how').showModal();
   if(d.level)return serveNight(d.level);if(d.do==='new'){serveNight(P.level);return scrollTo({top:0,behavior:'smooth'})}
   if(d.tab){S.tab=S.tab===d.tab&&!d.open?null:d.tab;return draw()}   // tap the open tab again to tuck it away
   if(S.end)return;
-  if(d.f)mark(...d.f.split('-').map(Number));else if(d.rule)markRule(+d.rule);else if(d.ask)S.asked.push(+d.ask);else if(d.do==='send')send();else return;
-  if(S.end)S.tab=null;draw();if(!wide.matches){if(S.end)scrollTo({top:0,behavior:'smooth'})}else if(d.ask||S.end)$('say').scrollIntoView({block:'nearest',behavior:'smooth'})});
+  if(d.f)mark(...d.f.split('-').map(Number));else if(d.rule)markRule(+d.rule);else if(d.do==='send')send();else return;
+  if(S.end)S.tab=null;draw();if(S.end)scrollTo({top:0,behavior:'smooth'})});
+[crew('rosa'),guest({n:'Gil'})+cross,'<svg viewBox="0 0 36 36"><path d="M7 5h22v27l-3.700-3.200L21.700 32 18 28.800 14.300 32l-3.600-3.200L7 32Z" fill="#FFFDF6"/><path d="M15.500 10l-1.500 12M22 10l-1.500 12M11.500 13.500h13M11 18.500h13" stroke="#DD3A12" stroke-width="2.400" stroke-linecap="round"/></svg>'].forEach((x,i)=>$('steps').children[i].insertAdjacentHTML('afterbegin',`<i class="s${i}" aria-hidden="true">${x}</i>`));
 $('key').innerHTML=STUFF.map(i=>`<div>${icon(i)}${i}</div>`).join('');
 const at=location.hash.slice(1).split('-'),saved=store.get('griddle-level');
 serveNight(LEVELS[at[0]]?at[0]:LEVELS[saved]?saved:'easy',at[1]||'night'+puzzDay().iso);
-if(!store.get('griddle-seen')&&!location.hash)$('how').showModal();
+if(!store.get('griddle-seen2')&&!location.hash)$('how').showModal();
 </script>
 </body>
 </html>
