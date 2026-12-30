@@ -10,7 +10,8 @@
 <style>
 /* Whose ticket is it? Rules and puzzle maker live in griddle-rules.js (P.rules is the house rule, or on Hard the three it could be). No streaks or stats yet.
    Each ticket carries its own evidence and a row of the diners' faces: tap one once to rule them out, twice to pick them.
-   It's all logic: the facts are all there from the start, there's one answer, and nothing on the page does the working out for you. */
+   It's all logic: the clues you start with are always enough, there's one answer, and nothing on the page does the working out for you.
+   Extra clues are only for when you're stuck: they cost nothing, but the ending says how many you had. */
 *{box-sizing:border-box}
 :root{--yolk:#FFC928;--ink:#2A1710;--soft:#75594B;--card:#FFFDF6;--seg:#F3E9D8;--iron:#38333B;--iron2:#28242B;--mint:#9ADBCB;--red:#DD3A12;--red-lo:#96230A;color-scheme:light}
 body{margin:0;background:var(--yolk);color:var(--ink);font:600 15px/1.35 Figtree,system-ui,sans-serif}
@@ -49,20 +50,21 @@ h1{font-size:34px;line-height:1}h1 i{font-style:normal;color:var(--red)}
 .foot{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}.foot button{height:44px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--ink);font-weight:800}.foot .on{background:var(--ink);color:var(--yolk)}
 .col{display:grid;gap:9px;align-content:start;min-width:0}
 .wide{display:grid;max-width:900px;grid-template-columns:1fr 1fr;gap:10px 22px;padding:12px 11px 28px}.wide nav{grid-column:1/-1}.wide nav h1{font-size:34px}.c1{order:2}
-/* phones: the tickets fill the page, and the rules and facts sit on a counter that stays at the bottom of the screen */
+/* phones: the tickets fill the page, and the rules and clues sit on a counter that stays at the bottom of the screen */
 .phone{display:flex;flex-direction:column;gap:8px;padding:0 8px;min-height:100dvh}.phone nav{margin-bottom:-4px}.phone nav h1{font-size:30px}
 .phone .rail{gap:4px;padding:0 7px 7px;border-radius:15px}.phone .rail::before{height:7px;margin:7px 0 -7px}
 .phone .tk{padding:6px 7px 5px;grid-template-columns:58px minmax(0,1fr);gap:0 7px}.phone .ate{gap:2px;font-size:12.5px}.phone .ate svg{width:54px;height:54px}.phone .has{height:25px;margin:1px 0 3px}.phone .f{height:44px}.phone .f>svg:first-child{top:1px;width:38px;height:41px}.phone .f .cross{top:1px;width:29px;height:29px}
 .dock{position:sticky;bottom:0;z-index:5;margin:auto -8px 0;padding:7px 8px calc(7px + env(safe-area-inset-bottom));background:#8A5222;border-top:4px solid #6B3C15;border-radius:16px 16px 0 0;box-shadow:0 -5px 14px rgb(42 23 16/.3);display:grid;gap:7px}
 .panel{max-height:58dvh;overflow-y:auto;overscroll-behavior:contain;border-radius:12px;display:grid;gap:5px;min-width:0}.panel.in{animation:rise .16s ease-out}@keyframes rise{from{translate:0 14px;opacity:.4}}@media (prefers-reduced-motion:reduce){.panel.in{animation:none}}
 .tabs{display:flex;gap:6px}.tab{flex:1 1 auto;min-height:46px;border-radius:12px;background:#6B3C15;color:#FFFDF6;font:400 17px/1 "Bagel Fat One";display:flex;align-items:center;justify-content:center;gap:7px;padding:0 9px;white-space:nowrap}.tab .chev{width:13px;height:9px;flex:none}
-.tab.on{box-shadow:inset 0 0 0 2.5px #FFFDF6}.tab.on.rules{background:#2B3B36;color:#FFE48A}.tab.on.facts{background:var(--card);color:var(--ink)}
+.tab.on{box-shadow:inset 0 0 0 2.5px #FFFDF6}.tab.on.rules{background:#2B3B36;color:#FFE48A}.tab.on.clues{background:var(--card);color:var(--ink)}
 .dock .chalk{border:0;border-radius:11px;padding:7px 11px 8px 8px;grid-template-columns:44px 1fr;font-size:14.5px;line-height:1.28}.dock .chalk h2{font-size:17px}.dock .chalk .pic{width:44px;height:44px}.dock .chalk .pic>svg{width:42px;height:42px}
 .dock .secret{padding:8px 6px 6px}.dock .secret h2{margin-bottom:0}.dock .hr{margin-top:4px;min-height:48px;padding:4px 7px 4px 5px;font-size:14px;line-height:1.24}.dock .hr .pic{width:38px;height:38px}.dock .hr .pic>svg{width:36px;height:36px}.dock .hr .pic.food>svg{width:28px;height:28px}
 .dock .know{border-radius:11px;padding:4px 10px 5px}.dock .know li{padding-block:4px;font-size:14.5px;line-height:1.28}
 @media (max-width:345px){.phone .tk{grid-template-columns:48px minmax(0,1fr);gap:0 5px;padding-inline:5px}.phone .ate{font-size:12px}.phone .ate svg{width:48px;height:48px}.phone .top{gap:5px}.phone .top b,.phone .top em{font-size:16px}.phone .top span{font-size:13.5px}.phone .top i{font-size:12px;margin-left:-2px}.phone .has .in{width:19px;height:19px}.phone .has .tag{font-size:12px;padding:5px 4px}.phone .faces{gap:3px}.phone .f span{font-size:12px;padding:1px 3px 0}.phone nav h1{font-size:26px}.tab{padding:0 6px;font-size:15.5px;gap:5px}}
 .hint,.onego{margin:0;font-weight:700;font-size:14.5px;line-height:1.3;text-align:center}.hint .no,.hint .yes{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;vertical-align:middle;margin-top:-3px;background:var(--card)}.hint .cross{width:16px;height:16px}.hint .yes{background:var(--ink);color:var(--yolk);font-size:14px;line-height:1}.phone .hint{margin:-2px 0 -1px;font-size:14px}.phone .onego{margin-top:-1px}
-.know h2 small,.chalk small{font:700 13px/1.2 Figtree,system-ui,sans-serif}.know h2 small{color:var(--soft);margin-left:5px}.chalk small{display:block;color:#C9D6CF;margin-bottom:1px}.dock .know h2{font-size:16.5px;margin:3px 0 3px}
+.know h2 small,.chalk small{font:700 13px/1.2 Figtree,system-ui,sans-serif}.know h2 small{color:var(--soft)}.chalk small{display:block;color:#C9D6CF;margin-bottom:1px}.know .kh{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px}.know h2{margin:0}.know h2 small{display:block;margin:3px 0 0}.more{min-height:44px;flex:none;padding:0 13px;border-radius:12px;box-shadow:inset 0 0 0 2px var(--ink);font-weight:800;font-size:14.5px;line-height:1.1}.more:disabled{box-shadow:none;color:var(--soft);cursor:default;padding:0}
+.dock .know .kh{margin:3px 0 4px}.dock .know h2{font-size:16.5px}.know li.extra{background:#FFF0B8;border-top:0;border-radius:9px;padding-left:38px;margin-bottom:3px}.know li.extra>svg{left:6px}.know .extra+li:not(.extra){border-top:0}.know li.new{animation:new .9s ease-out}@keyframes new{from{background:var(--yolk);translate:0 -6px}}@media (prefers-reduced-motion:reduce){.know li.new{animation:none}}
 .steps{list-style:none;margin:0 0 9px;padding:0;display:grid;gap:8px}.steps li{display:grid;grid-template-columns:44px minmax(0,1fr);gap:11px;align-items:center;line-height:1.32}.steps i{width:44px;height:44px;border-radius:12px;background:var(--seg);display:grid;place-items:center;position:relative;overflow:hidden}.steps i svg{width:28px;height:28px}.steps .s1{background:var(--mint)}.steps .s1>svg:first-child{width:40px;height:42px;align-self:end}.steps .s1 .cross{position:absolute;top:6px;left:6px;width:32px;height:32px}.steps .s0{background:var(--mint)}.steps .s0 svg{width:42px;height:42px}.steps .s2{background:var(--iron)}.steps .s2 svg{width:36px;height:36px}dialog .small{font-size:14px;color:var(--soft)}
 dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);padding:18px 20px;width:min(410px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}dialog::backdrop{background:rgb(42 23 16/.62)}dialog h2{font-size:25px;margin-bottom:5px}dialog p{margin:0 0 9px;line-height:1.38}
 .key{display:grid;grid-template-columns:repeat(5,1fr);gap:6px 2px;margin:0 0 13px;font-size:13px;text-align:center;line-height:1.1}.key svg{width:26px;height:26px;margin:0 auto 2px}
@@ -75,14 +77,14 @@ dialog{border:0;border-radius:22px;background:var(--card);color:var(--ink);paddi
 <dialog id="how"><h2>Whose ticket is it?</h2>
   <p>The tickets at your diner got mixed up. Work out whose is whose.</p>
   <ol class="steps" id="steps">
-    <li><span><b>The facts</b> are what your staff saw. They’re all true. So is the house rule, even when a ticket says different.</span></li>
+    <li><span><b>The clues</b> are what your staff saw. They’re all true, and they’re all you need. The house rule is true too, even when a ticket says different.</span></li>
     <li><span><b>Tap a face</b> to keep notes: once for no, twice for yes. If Gil can’t have onion, cross Gil off every ticket with onion.</span></li>
     <li><span><b>Hand out the tickets</b> when every one has a name. You get one go.</span></li></ol>
-  <p class="small">It’s all logic: there’s one answer, and you never have to guess. Lower numbers ordered first. On Hard, only one of the three house rules is on, so work that out too.</p>
+  <p class="small">You never have to guess. If you’re stuck, get an extra clue. Lower numbers ordered first. On Hard, only one of the three house rules is on, so work that out too.</p>
   <div class="key" id="key"></div>
   <button class="big" id="ok">Open up</button></dialog>
 <script src="puzz-core.js?v=42c25c62"></script>
-<script src="griddle-rules.js?v=e9dd5d0e"></script>
+<script src="griddle-rules.js?v=11b0b301"></script>
 <script>
 const {LEVELS,STAFF,STUFF,LEFT,makePuzzle}=Griddle;
 // ---- people
@@ -147,11 +149,12 @@ let P,S;
 const n=()=>P.who.length;
 let next=null;const later=window.requestIdleCallback?.bind(window)||(f=>setTimeout(f,400));
 function serveNight(level,seed){P=seed?makePuzzle(level,seed):next?.level===level?next:makePuzzle(level,newCode());next=null;later(()=>{if(next?.level!==P.level)next=makePuzzle(P.level,newCode())},{timeout:1500});   // the next night is made while you play this one
-  S={mark:Array(P.who.length**2).fill(0),rule:P.rules.map(()=>0),end:null,tab:P.secret?'rules':'facts'};store.set('griddle-level',level);draw()}
+  S={mark:Array(P.who.length**2).fill(0),rule:P.rules.map(()=>0),end:null,tab:P.secret?'rules':'clues',extra:[]};store.set('griddle-level',level);draw()}
 const M=(t,d)=>S.mark[t*n()+d],auto=(t,d)=>!M(t,d)&&P.who.some((_,k)=>k!==d&&M(t,k)===2||k!==t&&M(k,d)===2);
 function mark(t,d){const k=t*n()+d,v=(S.mark[k]+1)%3;if(v===2)P.who.forEach((_,i)=>{if(M(t,i)===2)S.mark[t*n()+i]=0;if(M(i,d)===2)S.mark[i*n()+d]=0});S.mark[k]=v}
 const chosen=()=>[...P.who.map((_,d)=>P.tix.findIndex((_,t)=>M(t,d)===2)),...(P.secret?[S.rule.indexOf(2)]:[])];   // who has which ticket and, on Hard, which rule is on
 function markRule(i){const v=(S.rule[i]+1)%3;if(v===2)S.rule=S.rule.map(x=>x===2?0:x);S.rule[i]=v}
+const notes=()=>[...P.who.map((_,d)=>P.tix.map((_,t)=>M(t,d)||+auto(t,d))),...(P.secret?[S.rule.map(v=>v||+S.rule.includes(2))]:[])];   // what the player has worked out so far, for picking an extra clue that helps
 const wrongTickets=c=>P.who.filter((_,d)=>c[d]!==P.truth[d]).length;
 function send(){const c=chosen();S.end={c,won:c.every((t,d)=>t===P.truth[d])}}
 
@@ -168,23 +171,24 @@ function draw(){const key=document.activeElement?.dataset?.key,big=wide.matches,
   if(key)document.querySelector(`[data-key="${key}"]`)?.focus({preventScroll:true})}
 const nav=()=>`<nav><a href="./">← The Puzz</a>${logo}<button data-do="how" data-key="how">How to play</button></nav>`,logo='<h1 aria-label="gRiddle"><span aria-hidden="true">g<i>Riddle</i></span></h1>',rail=()=>`<div class="rail" style="--n:${n()}">${P.tix.map(ticket).join('')}</div>`;
 const foot=()=>`<div class="foot">${Object.keys(LEVELS).map(k=>`<button data-level="${k}" data-key="l${k}" class="${P.level===k?'on':''}" aria-pressed="${P.level===k}">${k[0].toUpperCase()+k.slice(1)}</button>`).join('')}</div>`;
-const know=()=>`<section class="know"><h2>Facts <small>All true. Only one answer fits.</small></h2><ul><li>${guest(P.who.find(w=>w.no))}${words(P.can)}</li>${P.facts.map(x=>`<li>${crew(x.staff)}${words(x.text)}</li>`).join('')}</ul></section>`;   // each with the face of whoever saw it
+const know=()=>{const more=!S.end&&P.extra(S.extra,notes()),said=(x,c='')=>`<li${c}>${crew(x.staff)}${words(x.text)}</li>`;   // each with the face of whoever saw it. Extra clues go on top, newest first
+  return `<section class="know"><div class="kh"><h2>Clues <small>All true, and all you need.</small></h2>${S.end?'':`<button class="more" data-do="extra" data-key="extra" ${more?'':'disabled'}>${more?'Stuck? Extra clue':'No more clues'}</button>`}</div><ul>${S.extra.map((x,i)=>said(x,` class="extra ${x===S.fresh?'new':''}" aria-label="Extra clue: ${x.text}"`)).reverse().join('')}<li>${guest(P.who.find(w=>w.no))}${words(P.can)}</li>${P.facts.map(x=>said(x)).join('')}</ul></section>`};
 const hint=()=>S.end?'':`<p class="hint">Whose is it? Tap a face: once <span class="no">${cross}</span> for no, twice <span class="yes">✓</span> for yes.</p>`,oneGo=()=>'<p class="onego">Taps are just your notes. You get one go at this.</p>';
 function sendHtml(){const c=chosen(),dealt=c.slice(0,n()).every(t=>t>=0),ready=c.every(t=>t>=0);return !ready&&dealt&&!wide.matches?'<button class="big" data-tab="rules" data-open="1" data-key="send">Now pick tonight’s house rule</button>':`<button class="big" data-do="send" data-key="send" ${ready?'':'disabled'}>${ready?'Hand out the tickets':dealt?'Pick tonight’s house rule':'Pick someone for every ticket'}</button>`}
 const wideHtml=e=>`${nav()}<div class="col c1">${e?sayHtml()+endHtml():''}${board()}${know()}${e?'':sendHtml()+oneGo()}${foot()}</div><div class="col c2">${hint()}${rail()}</div>`;
 const chev='<svg class="chev" viewBox="0 0 13 9" aria-hidden="true"><path d="M1.500 2l5 5 5-5" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-function phoneHtml(e){const names=P.secret?{rules:'Rules',facts:'Facts'}:{facts:'Facts'},panel={rules:board,facts:()=>(P.secret?'':board())+know()}[S.tab];
+function phoneHtml(e){const names=P.secret?{rules:'Rules',clues:'Clues'}:{clues:'Clues'},panel={rules:board,clues:()=>(P.secret?'':board())+know()}[S.tab];
   return `${nav()}${e?sayHtml()+endHtml():hint()}${rail()}${e?'':sendHtml()+oneGo()}${foot()}
   <div class="dock">${panel?`<div class="panel" id="panel">${panel()}</div>`:''}<div class="tabs">${Object.entries(names).map(([k,t])=>{const on=S.tab===k;return `<button class="tab ${on?'on':''} ${k}" data-tab="${k}" data-key="t${k}" aria-expanded="${on}">${t}${on?chev:''}</button>`}).join('')}</div></div>`}
-function endHtml(){const{won,c}=S.end,broke=P.breaks(c),fooled=!won&&P.fooled(c);   // a wrong answer always goes against something you were told
-  return `<div class="end"><h2>${won?'Case closed!':wrongTickets(c)?'Wrong tickets':'Wrong house rule'}</h2><p>${won?'Every ticket’s with the right person.':fooled?`That fits what’s printed, but not tonight’s house rule: ${words(P.rules[0].text)}`:`Your answer goes against ${broke.length>1?'these facts':'this fact'}:`}</p>${won||fooled?'':`<ul>${broke.map(t=>`<li>${words(t)}</li>`).join('')}</ul>`}${!won&&P.secret?`<p>Tonight’s rule was “${P.rules[P.truth[n()]].title}”.</p>`:''}<button class="big" data-do="new" data-key="new">Another night</button></div>`}
+function endHtml(){const{won,c}=S.end,broke=[...P.breaks(c),...S.extra.filter(x=>!x.f(c)).map(x=>x.text)],k=S.extra.length,fooled=!won&&P.fooled(c);   // a wrong answer always goes against something you were told
+  return `<div class="end"><h2>${won?'Case closed!':wrongTickets(c)?'Wrong tickets':'Wrong house rule'}</h2><p>${won?`Every ticket’s with the right person. ${k?`You had ${k} extra ${k>1?'clues':'clue'}.`:'You didn’t need an extra clue.'}`:fooled?`That fits what’s printed, but not tonight’s house rule: ${words(P.rules[0].text)}`:`Your answer goes against ${broke.length>1?'these clues':'this clue'}:`}</p>${won||fooled?'':`<ul>${broke.map(t=>`<li>${words(t)}</li>`).join('')}</ul>`}${!won&&P.secret?`<p>Tonight’s rule was “${P.rules[P.truth[n()]].title}”.</p>`:''}<button class="big" data-do="new" data-key="new">Another night</button></div>`}
 document.addEventListener('click',ev=>{const b=ev.target.closest('button');if(!b||b.disabled)return;const d=b.dataset;
   if(b.id==='ok'){store.set('griddle-seen2',1);return $('how').close()}
   if(d.do==='how')return $('how').showModal();
   if(d.level)return serveNight(d.level);if(d.do==='new'){serveNight(P.level);return scrollTo({top:0,behavior:'smooth'})}
   if(d.tab){S.tab=S.tab===d.tab&&!d.open?null:d.tab;return draw()}   // tap the open tab again to tuck it away
   if(S.end)return;
-  if(d.f)mark(...d.f.split('-').map(Number));else if(d.rule)markRule(+d.rule);else if(d.do==='send')send();else return;
+  if(d.f)mark(...d.f.split('-').map(Number));else if(d.rule)markRule(+d.rule);else if(d.do==='send')send();else if(d.do==='extra'){S.extra.push(S.fresh=P.extra(S.extra,notes()));draw();S.fresh=null;if($('panel'))$('panel').scrollTop=0;return}else return;
   if(S.end)S.tab=null;draw();if(S.end)scrollTo({top:0,behavior:'smooth'})});
 [crew('rosa'),guest({n:'Gil'})+cross,'<svg viewBox="0 0 36 36"><path d="M7 5h22v27l-3.700-3.200L21.700 32 18 28.800 14.300 32l-3.600-3.200L7 32Z" fill="#FFFDF6"/><path d="M15.500 10l-1.500 12M22 10l-1.500 12M11.500 13.500h13M11 18.500h13" stroke="#DD3A12" stroke-width="2.400" stroke-linecap="round"/></svg>'].forEach((x,i)=>$('steps').children[i].insertAdjacentHTML('afterbegin',`<i class="s${i}" aria-hidden="true">${x}</i>`));
 $('key').innerHTML=STUFF.map(i=>`<div>${icon(i)}${i}</div>`).join('');
