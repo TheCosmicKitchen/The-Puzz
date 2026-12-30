@@ -1,92 +1,89 @@
-// gRiddle: whose ticket is it? The rules and the puzzle maker. No page code, so it runs in the browser (window.Griddle) and in Node.
+// gRiddle: fill in what's missing about the night. The rules and the puzzle maker. No page code, so it runs in the browser (window.Griddle) and in Node.
 //
-// It's your diner and it's closing time. 4 or 5 regulars are waiting to pay and their tickets are mixed up. Each numbered ticket carries its own
-// evidence: what was in the meal, what was left on the plate, the bill, the tip and the booth. Match every ticket to a diner.
-// It's all logic: the clues you start with (FACTS, below: what the staff saw) are always enough, and there is exactly one answer.
-// Extra clues are only there for when you're stuck (helper). Each is something plain about one diner, and you never need one.
+// It's your diner, and you're putting last night back together. 4 or 5 regulars came in. For each of them there are three things to know: which booth they sat in,
+// what they had, and what they tipped. Some of it you know already. The rest are "?"s, and the clues are always enough to fill them all in, with exactly one answer.
+// Extra clues are only there for when you're stuck (helper). Each is something plain about one person, and you never need one.
 //
-// Every night has one house rule (TWISTS) that changes what the tickets really mean, and the facts all go by the rule, not the print.
-// On Hard the rule is a secret: three are chalked up, one is on, and working out which is part of the answer. There a way is the tickets plus which rule: [ticket, ticket, ..., rule].
-// Nights are built backwards: first the house rule and the kinds of fact, then tickets and diners that make them work. A night is kept only if
-// it has one answer, needs every fact, goes wrong if you miss the house rule, and can be worked out with nothing but crossing off (workOut): never a guess.
+// MONEY: there are two kinds, and no clue ever mixes them. "Meal $" is what the food cost (the menu price, then the house rule). "Tip $" is what somebody left on top.
+// Never say spent, paid or bill: nobody can tell whether the tip's in it.
+//
+// Every night has one house rule (TWISTS) that changes what really happened, and the clues all go by the rule, not the menu.
+// On Hard the rule is a secret: three are up, one is on, and working out which is one of the "?"s.
+// A way is one way to fill everything in: [option for "?" 0, option for "?" 1, ..., and on Hard which rule]. way.menu is everybody's row by the menu, way.real by the house rule.
+// Nights are built backwards: first what happened, then which parts go missing, then clues that bring it back. A night is kept only if it has one answer, needs every clue,
+// goes wrong if you miss the house rule, and can be worked out with nothing but crossing off (workOut): never a guess.
 (function(root){
 const PEOPLE=['Al','Bea','Cy','Dot','Ed','Flo','Gil','Hope'].map(n=>({n}));
-const STUFF=['egg','cheese','bacon','beef','bread','potato','tomato','onion','mushroom','syrup'];   // each costs the diner $1
-const MENU=[   // the same recipe and price every night, and no two prices alike
+const STUFF=['egg','cheese','bacon','beef','bread','potato','tomato','onion','mushroom','syrup'];
+const MENU=[   // the same recipe and price every night, and no two prices alike. the: how it goes in a sentence
   {id:'chili',n:'Chili',has:['beef','tomato','onion','cheese'],$:9},{id:'steak',n:'Steak',has:['beef','potato','mushroom'],$:14},
-  {id:'fries',n:'Loaded fries',has:['potato','cheese','bacon'],$:7},{id:'burger',n:'Burger',has:['beef','bread','cheese','onion'],$:11},
+  {id:'fries',n:'Fries',the:'loaded fries',has:['potato','cheese','bacon'],$:7},{id:'burger',n:'Burger',has:['beef','bread','cheese','onion'],$:11},
   {id:'hash',n:'Hash',has:['potato','onion','egg','bacon'],$:10},{id:'hoteggs',n:'Hot eggs',has:['egg','tomato'],$:8},
   {id:'soup',n:'Soup',has:['tomato','onion','bread'],$:5},{id:'omelette',n:'Omelette',has:['egg','cheese','mushroom'],$:6},
-  {id:'pancakes',n:'Pancakes',has:['egg','syrup'],$:4},{id:'club',n:'Club sandwich',has:['bacon','bread','tomato'],$:12}];
-const LEFT=['Clean plate','Left a bit','Left half','Left most'];
-const STAFF={rosa:{n:'Rosa',knows:'the floor: booths and tips'},lou:{n:'Lou',knows:'what came back on the plates'},hank:{n:'Hank',knows:'the kitchen'},mim:{n:'Mim',knows:'the books'}};
+  {id:'pancakes',n:'Pancakes',has:['egg','syrup'],$:4},{id:'club',n:'Club',the:'club sandwich',has:['bacon','bread','tomato'],$:12}].map(m=>({the:m.n.toLowerCase(),...m}));
+const DISHES=Object.fromEntries(MENU.map(m=>[m.id,m]));
 
 // ---- the clues. Every clue is given twice: show() in symbols, which is what the page draws, and say() in words, for when it's tapped and for screen readers.
-// If a new kind of clue can't be drawn with the symbols below, leave it out: they're all anybody has to learn, and they match what's printed on the tickets.
-//   who:2 a diner · booth:2 that diner's booth · table:1 Booth 1 · food:egg · plate:0 how much was left, 0 a clean plate to 3 most, and 2+ half or more · rule:1 a house rule
-//   tag:$ what's being compared · plate food left on the plate · q:just 1 how many of the things after it · n:$15 a number · no:food:egg not that
-//   > < = ≠ + as usual · → and then · ( ) one half of an "or" or an "if"
-// make(c, ...diners) returns {f, say, show}: f(way) is what happened if that's the answer, and say and show put that as a clue (say gives null: never say that one).
-// own: 1 for the ones only somebody running a diner would know. logic: 1 for an "or" or an "if". on: who it's about (one diner, two or three)
+//   who:2 a person · booth:2 everybody in that person's booth · table:1 Booth 1 · food:egg
+//   tag:Meal $ and tag:Meals $ what the food cost, one meal or added up · tag:Tip $ and tag:Tips $ the same for tips · tag:tip $3, tag:a tip, tag:no tip
+//   q:just 1 how many of the things after it · n:$15 a number · no:food:egg not that · rule:1 a house rule · > < = ≠ + as usual · → and then · ( ) one half of an "or" or an "if"
+// make(c, ...people) returns {f, say, show}: f(way) is what happened if that's the answer, and say and show put that as a clue (say gives null: never say that one).
+// about: the floor, the kitchen or the money, so a night has some of each. own: 1 for the ones only somebody running a diner would know. logic: 1 for an "or" or an "if". on: how many people it's about
 const yn=(yes,no)=>v=>v?yes:no,cap=s=>s[0].toUpperCase()+s.slice(1),W=d=>'who:'+d;
-const versus=(c,s,t,g,win,same,tag,as='who:',op='>')=>({f:a=>Math.sign(g(a,s)-g(a,t)),say:v=>v?win(c.N(v>0?s:t),c.N(v>0?t:s)):same,show:v=>v?[tag,as+(v>0?s:t),op,as+(v>0?t:s)]:[tag,as+s,'=',as+t]});
-const count=(c,trio,test,say,show)=>{const names=`${c.N(trio[0])}, ${c.N(trio[1])} and ${c.N(trio[2])}`;return{f:a=>trio.filter(d=>test(c.T(a,d))).length,say:v=>cap(say(['none of ','just one of ','exactly two of ','all of '][v]+names)),show:v=>['q:'+['none','just 1','just 2','all 3'][v],...trio.map(W),...show]}};
-// single things about one diner: f(way), then yes and no in words, y and n in symbols
-const has=(c,d,i)=>({d,f:a=>c.T(a,d).has.includes(i),yes:`${c.N(d)} had ${i}`,no:`${c.N(d)} didn’t have ${i}`,y:[W(d),'food:'+i],n:[W(d),'no:food:'+i]}),sat=(c,d,b)=>({d,f:a=>c.T(a,d).booth===b,yes:`${c.N(d)} ate in Booth ${b}`,no:`${c.N(d)} didn’t eat in Booth ${b}`,y:[W(d),'table:'+b],n:[W(d),'no:table:'+b]});
-const tipped=(c,d)=>({d,f:a=>c.T(a,d).tip>0,yes:`${c.N(d)} left a tip`,no:`${c.N(d)} didn’t leave a tip`,y:[W(d),'tag:tip'],n:[W(d),'tag:no tip']});
-const clean=(c,d)=>({d,f:a=>!c.T(a,d).left,yes:`${c.N(d)} finished all the food`,no:`${c.N(d)} didn’t finish the food`,y:[W(d),'plate:0'],n:[W(d),'no:plate:0']}),bill=(c,d,k)=>({d,f:a=>c.T(a,d).$>k,yes:`${c.N(d)}’s bill was over $${k}`,no:`${c.N(d)}’s bill was $${k} or less`,y:['tag:$',W(d),'>','n:$'+k],n:['tag:$',W(d),'<','n:$'+(k+1)]});
-const floor=(c,d)=>c.pick([sat(c,d,c.pick(c.booths)),sat(c,d,c.pick(c.booths)),tipped(c,d)]),food=(c,d)=>has(c,d,c.pick(c.stock)),spent=(c,d)=>bill(c,d,c.pick(c.tix).$),any=(c,d)=>c.pick([floor(c,d),floor(c,d),food(c,d),food(c,d),clean(c,d),spent(c,d)]);
+const versus=(c,s,t,g,win,same,tag,as='who:')=>({g,f:a=>Math.sign(g(a,s)-g(a,t)),say:v=>v?win(c.N(v>0?s:t),c.N(v>0?t:s)):same,show:v=>v?[tag,as+(v>0?s:t),'>',as+(v>0?t:s)]:[tag,as+s,'=',as+t]});
+const boothSum=(c,k)=>(a,d)=>c.sum(a,x=>x.booth===c.T(a,d).booth,k),apart=(c,s,t,v)=>({...v,f:a=>c.T(a,s).booth===c.T(a,t).booth?0:v.f(a)});   // a booth against another booth: nothing to say if they sat together
+// single things about one person: f(way), then yes and no in words, y and n in symbols
+const has=(c,d,i)=>({d,f:a=>c.T(a,d).has.includes(i),yes:`${c.N(d)} had ${i}`,no:`${c.N(d)} didn’t have ${i}`,y:[W(d),'food:'+i],n:[W(d),'no:food:'+i]}),sat=(c,d,b)=>({d,f:a=>c.T(a,d).booth===b,yes:`${c.N(d)} sat in Booth ${b}`,no:`${c.N(d)} didn’t sit in Booth ${b}`,y:[W(d),'table:'+b],n:[W(d),'no:table:'+b]});
+const tipped=(c,d)=>({d,f:a=>c.T(a,d).tip>0,yes:`${c.N(d)} left a tip`,no:`${c.N(d)} left no tip`,y:[W(d),'tag:a tip'],n:[W(d),'tag:no tip']});
+const cost=(c,d,k)=>({d,f:a=>c.T(a,d).$>k,yes:`${c.N(d)}’s meal cost more than $${k}`,no:`${c.N(d)}’s meal cost less than $${k+1}`,y:['tag:Meal $',W(d),'>','n:$'+k],n:['tag:Meal $',W(d),'<','n:$'+(k+1)]});
+const floor=(c,d)=>c.pick([sat(c,d,c.pick(c.booths)),sat(c,d,c.pick(c.booths)),tipped(c,d)]),food=(c,d)=>has(c,d,c.pick(c.stock)),price=(c,d)=>cost(c,d,c.pick(c.prices)),any=(c,d)=>c.pick([floor(c,d),floor(c,d),food(c,d),food(c,d),price(c,d)]);
+// putting two together. "Or" always says it can be both, and an "if" says nothing about what happens when the first half isn't so
 // pair and need are for explaining it: need(i, v) is what the other half has to be when half i is v (nothing if it doesn't matter)
-// and putting them together. "Or" always says it can be both, and an "if" says nothing about what happens when the first half isn't so
 const half=t=>['(',...t,')'],turn=(c,s,t)=>c.pick([[s,t],[t,s]]);
 const either=(p,q)=>({parts:[p.f,q.f],pair:[p,q],need:(i,v)=>v?undefined:true,f:a=>p.f(a)||q.f(a),say:yn(`${p.yes} or ${q.yes} (maybe both).`,null),show:()=>['q:1 or both',...half(p.y),...half(q.y)]});
 const onlyone=(p,q)=>({parts:[p.f,q.f],pair:[p,q],need:(i,v)=>!v,f:a=>p.f(a)!==q.f(a),say:yn(`Only one of these is true: ${p.yes}, or ${q.yes}.`,null),show:()=>['q:just 1',...half(p.y),...half(q.y)]});
 const ifthen=(c,p,q)=>{const no=c.pick([0,1]);return{parts:[p.f,q.f],pair:[p,q],need:(i,v)=>i?v===!!no?false:undefined:v?!no:undefined,f:a=>!p.f(a)||q.f(a)!==!!no,say:yn(`If ${p.yes}, ${no?q.no:q.yes}.`,null),show:()=>['q:if',...half(p.y),'→',...half(no?q.n:q.y)]}};
 const FACTS={
-  // Rosa runs the floor
-  together:{staff:'rosa',on:'two',make:(c,s,t)=>({f:a=>c.T(a,s).booth===c.T(a,t).booth,say:yn(`${c.N(s)} and ${c.N(t)} ate together.`,`${c.N(s)} and ${c.N(t)} didn’t eat together.`),show:v=>['tag:Booth',W(s),v?'=':'≠',W(t)]})},
-  howmany:{staff:'rosa',on:'two',make:(c,s,t)=>{const b=c.pick(c.booths),A=c.N(s),B=c.N(t);return{pair:[sat(c,s,b),sat(c,t,b)],need:(i,v)=>!v,f:a=>(c.T(a,s).booth===b)+(c.T(a,t).booth===b),say:v=>[`Neither ${A} nor ${B} ate in Booth ${b}.`,`Just one of ${A} and ${B} ate in Booth ${b}.`,`Both ${A} and ${B} ate in Booth ${b}.`][v],show:v=>['q:'+['none','just 1','both'][v],W(s),W(t),'table:'+b]}}},
-  tip:{staff:'rosa',own:1,on:'two',make:(c,s,t)=>versus(c,s,t,(a,d)=>c.T(a,d).tip,(x,y)=>`${x} tipped more than ${y}.`,`${c.N(s)} and ${c.N(t)} tipped the same.`,'tag:Tip')},
-  tipjar:{staff:'rosa',own:1,on:'two',make:(c,s,t)=>{const v=versus(c,s,t,(a,d)=>c.sum(a,x=>x.booth===c.T(a,d).booth,'tip'),(x,y)=>`${x}’s booth tipped more than ${y}’s.`,null,'tag:All tips','booth:');return{...v,f:a=>c.T(a,s).booth===c.T(a,t).booth?0:v.f(a)}}},
-  stiffed:{staff:'rosa',own:1,on:'one',make:(c,s)=>({f:a=>c.booth(a,s).some(e=>!c.T(a,e).tip),say:yn(`Someone in ${c.N(s)}’s booth left no tip.`,`Everyone in ${c.N(s)}’s booth left a tip.`),show:v=>v?['q:1 or more','booth:'+s,'tag:no tip']:['q:all','booth:'+s,'tag:tip']})},
-  orfloor:{staff:'rosa',logic:1,on:'two',make:(c,s,t)=>either(floor(c,s),floor(c,t))},
-  iffloor:{staff:'rosa',logic:1,on:'two',make:(c,...st)=>{const[s,t]=turn(c,...st);return ifthen(c,floor(c,s),floor(c,t))}},
-  ifor:{staff:'rosa',logic:1,on:'three',make:(c,...stu)=>{const[s]=stu.splice(c.pick([0,1,2]),1),p=any(c,s),q=any(c,stu[0]),r=any(c,stu[1]);return{parts:[p.f,q.f,r.f],f:a=>!p.f(a)||q.f(a)||r.f(a),say:yn(`If ${p.yes}, ${q.yes} or ${r.yes} (maybe both).`,null),show:()=>['q:if',...half(p.y),'→','q:1 or both',...half(q.y),...half(r.y)]}}},
-  // Lou clears the booths
-  left:{staff:'lou',on:'two',make:(c,s,t)=>versus(c,s,t,(a,d)=>c.T(a,d).left,(x,y)=>`${x} left more food than ${y}.`,`${c.N(s)} and ${c.N(t)} left the same amount of food.`,'plate')},
-  cleared:{staff:'lou',on:'one',make:(c,s)=>({f:a=>c.booth(a,s).some(e=>!c.T(a,e).left),say:yn(`Someone in ${c.N(s)}’s booth finished all their food.`,`Nobody in ${c.N(s)}’s booth finished all their food.`),show:v=>[v?'q:1 or more':'q:none','booth:'+s,'plate:0']})},
-  waste:{staff:'lou',own:1,on:'three',make:(c,...d)=>count(c,d,x=>x.left>1,w=>`${w} left half their food or more.`,['plate:2+'])},
-  ifplate:{staff:'lou',logic:1,on:'two',make:(c,...st)=>{const[s,t]=turn(c,...st);return ifthen(c,clean(c,s),clean(c,t))}},
-  // Hank runs the kitchen
-  share:{staff:'hank',on:'two',make:(c,s,t)=>({f:a=>c.both(c.T(a,s),c.T(a,t))>0,say:yn(`${c.N(s)}’s and ${c.N(t)}’s meals had an ingredient in common.`,`${c.N(s)}’s and ${c.N(t)}’s meals had no ingredients in common.`),show:v=>[W(s),'+',W(t),v?'q:an ingredient in common':'q:no ingredients in common']})},
-  had:{staff:'hank',on:'one',make:(c,s)=>{const x=food(c,s);return{f:x.f,say:v=>(v?x.yes:x.no)+'.',show:v=>v?x.y:x.n}}},
-  boothhad:{staff:'hank',on:'one',make:(c,s)=>{const i=c.pick(c.stock);return{f:a=>c.booth(a,s).some(e=>c.T(a,e).has.includes(i)),say:yn(`Someone in ${c.N(s)}’s booth had ${i}.`,`Nobody in ${c.N(s)}’s booth had ${i}.`),show:v=>[v?'q:1 or more':'q:none','booth:'+s,'food:'+i]}}},
-  out:{staff:'hank',own:1,on:'three',make:(c,...d)=>{const i=c.pick(c.stock);return count(c,d,x=>x.has.includes(i),w=>`${w} had ${i}.`,['food:'+i])}},
-  orhad:{staff:'hank',logic:1,on:'two',make:(c,s,t)=>either(food(c,s),food(c,t))},
-  ifhad:{staff:'hank',logic:1,on:'two',make:(c,...st)=>{const[s,t]=turn(c,...st);return ifthen(c,food(c,s),food(c,t))}},
-  // Mim does the books
-  price:{staff:'mim',on:'two',make:(c,s,t)=>versus(c,s,t,(a,d)=>c.T(a,d).$,(x,y)=>`${x}’s bill was bigger than ${y}’s.`,`${c.N(s)}’s and ${c.N(t)}’s bills were the same.`,'tag:$')},
-  sumover:{staff:'mim',on:'two',make:(c,s,t)=>{const k=c.pick([12,15,18,20,22]);return{f:a=>c.T(a,s).$+c.T(a,t).$>k,say:yn(`${c.N(s)} and ${c.N(t)} spent over $${k} between them.`,`${c.N(s)} and ${c.N(t)} spent less than $${k+1} between them.`),show:v=>['tag:$',W(s),'+',W(t),v?'>':'<','n:$'+(v?k:k+1)]}}},
-  comp:{staff:'mim',own:1,on:'two',make:(c,s,t)=>{const v=versus(c,s,t,(a,d)=>c.sum(a,x=>x.booth===c.T(a,d).booth,'$'),(x,y)=>`${x}’s booth ran up a bigger bill than ${y}’s.`,null,'tag:Total $','booth:');return{...v,f:a=>c.T(a,s).booth===c.T(a,t).booth?0:v.f(a)}}},
-  cover:{staff:'mim',own:1,on:'one',make:(c,s)=>{const k=c.pick([11,14,17,19,24]);return{f:a=>c.sum(a,x=>x.booth===c.T(a,s).booth,'$')>k,say:yn(`${c.N(s)}’s booth spent over $${k} in all.`,`${c.N(s)}’s booth spent less than $${k+1} in all.`),show:v=>['tag:Total $','booth:'+s,v?'>':'<','n:$'+(v?k:k+1)]}}},
-  orbill:{staff:'mim',logic:1,on:'two',make:(c,s,t)=>either(spent(c,s),spent(c,t))},
-  ifbill:{staff:'mim',logic:1,on:'two',make:(c,...st)=>{const[s,t]=turn(c,...st);return ifthen(c,spent(c,s),spent(c,t))}},
-  xor:{staff:'mim',logic:1,on:'two',make:(c,s,t)=>onlyone(any(c,s),any(c,t))}};
-// ---- the house rules, one a night. pick(r, tix, who) finds something for it to be about (or nothing, if these tickets don't suit it); real(ticket, its row, the rule) is that ticket as it really was.
-// diner: it only changes one person's ticket, whichever that is. hits: the clues it can change. show: the rule in the same symbols as the clues
-const BILLS=['orbill','ifbill','price','sumover','comp','cover'],shared=(tix,b)=>STUFF.filter(i=>tix.some(x=>x.booth===b&&x.has.includes(i)));
+  // the floor: who sat where, and tips
+  together:{about:'floor',on:'two',make:(c,s,t)=>({f:a=>c.T(a,s).booth===c.T(a,t).booth,say:yn(`${c.N(s)} and ${c.N(t)} sat together.`,`${c.N(s)} and ${c.N(t)} didn’t sit together.`),show:v=>['tag:Booth',W(s),v?'=':'≠',W(t)]})},
+  howmany:{about:'floor',on:'two',make:(c,s,t)=>{const b=c.pick(c.booths),A=c.N(s),B=c.N(t);return{pair:[sat(c,s,b),sat(c,t,b)],need:(i,v)=>!v,f:a=>(c.T(a,s).booth===b)+(c.T(a,t).booth===b),say:v=>[`Neither ${A} nor ${B} sat in Booth ${b}.`,`Just one of ${A} and ${B} sat in Booth ${b}.`,`Both ${A} and ${B} sat in Booth ${b}.`][v],show:v=>['q:'+['none','just 1','both'][v],W(s),W(t),'table:'+b]}}},
+  tip:{about:'floor',own:1,on:'two',make:(c,s,t)=>versus(c,s,t,(a,d)=>c.T(a,d).tip,(x,y)=>`${x} tipped more than ${y}.`,`${c.N(s)} and ${c.N(t)} tipped the same.`,'tag:Tip $')},
+  tipjar:{about:'floor',own:1,on:'two',make:(c,s,t)=>apart(c,s,t,versus(c,s,t,boothSum(c,'tip'),(x,y)=>`Add up each booth’s tips: ${x}’s booth tipped more than ${y}’s booth.`,null,'tag:Tips $','booth:'))},
+  stiffed:{about:'floor',own:1,on:'one',make:(c,s)=>({f:a=>c.booth(a,s).some(e=>!c.T(a,e).tip),say:yn(`Someone in ${c.N(s)}’s booth left no tip.`,`Everyone in ${c.N(s)}’s booth left a tip.`),show:v=>v?['q:1 or more','booth:'+s,'tag:no tip']:['q:all','booth:'+s,'tag:a tip']})},
+  orfloor:{about:'floor',logic:1,on:'two',make:(c,s,t)=>either(floor(c,s),floor(c,t))},
+  iffloor:{about:'floor',logic:1,on:'two',make:(c,...st)=>{const[s,t]=turn(c,...st);return ifthen(c,floor(c,s),floor(c,t))}},
+  ifor:{about:'floor',logic:1,on:'three',make:(c,...stu)=>{const[s]=stu.splice(c.pick([0,1,2]),1),p=any(c,s),q=any(c,stu[0]),r=any(c,stu[1]);return{parts:[p.f,q.f,r.f],f:a=>!p.f(a)||q.f(a)||r.f(a),say:yn(`If ${p.yes}, ${q.yes} or ${r.yes} (maybe both).`,null),show:()=>['q:if',...half(p.y),'→','q:1 or both',...half(q.y),...half(r.y)]}}},
+  // the kitchen: what was in the meals
+  share:{about:'kitchen',on:'two',make:(c,s,t)=>({f:a=>c.both(c.T(a,s),c.T(a,t))>0,say:yn(`${c.N(s)}’s and ${c.N(t)}’s meals had an ingredient in common.`,`${c.N(s)}’s and ${c.N(t)}’s meals had no ingredients in common.`),show:v=>[W(s),'+',W(t),v?'q:an ingredient in common':'q:no ingredients in common']})},
+  had:{about:'kitchen',on:'one',make:(c,s)=>{const i=c.pick(c.stock),x=has(c,s,i);return{i,f:x.f,say:v=>(v?x.yes:x.no)+'.',show:v=>v?x.y:x.n}}},
+  bothhad:{about:'kitchen',on:'two',make:(c,s,t)=>{const i=c.pick(c.stock),A=c.N(s),B=c.N(t);return{i,pair:[has(c,s,i),has(c,t,i)],need:(k,v)=>!v,f:a=>c.T(a,s).has.includes(i)+c.T(a,t).has.includes(i),say:v=>[`Neither ${A} nor ${B} had ${i}.`,`Just one of ${A} and ${B} had ${i}.`,`${A} and ${B} both had ${i}.`][v],show:v=>['q:'+['none','just 1','both'][v],W(s),W(t),'food:'+i]}}},
+  boothhad:{about:'kitchen',on:'one',make:(c,s)=>{const i=c.pick(c.stock);return{i,f:a=>c.booth(a,s).some(e=>c.T(a,e).has.includes(i)),say:yn(`Someone in ${c.N(s)}’s booth had ${i}.`,`Nobody in ${c.N(s)}’s booth had ${i}.`),show:v=>[v?'q:1 or more':'q:none','booth:'+s,'food:'+i]}}},
+  out:{about:'kitchen',own:1,on:'three',make:(c,...d)=>{const i=c.pick(c.stock),names=`${c.N(d[0])}, ${c.N(d[1])} and ${c.N(d[2])}`;return{i,f:a=>d.filter(x=>c.T(a,x).has.includes(i)).length,say:v=>cap(['none of ','just one of ','exactly two of ','all of '][v])+names+` had ${i}.`,show:v=>['q:'+['none','just 1','just 2','all 3'][v],...d.map(W),'food:'+i]}}},
+  orhad:{about:'kitchen',logic:1,on:'two',make:(c,s,t)=>either(food(c,s),food(c,t))},
+  ifhad:{about:'kitchen',logic:1,on:'two',make:(c,...st)=>{const[s,t]=turn(c,...st);return ifthen(c,food(c,s),food(c,t))}},
+  // the money: what the meals cost. Tips are never in these
+  price:{about:'money',on:'two',make:(c,s,t)=>versus(c,s,t,(a,d)=>c.T(a,d).$,(x,y)=>`${x}’s meal cost more than ${y}’s meal.`,`${c.N(s)}’s and ${c.N(t)}’s meals cost the same.`,'tag:Meal $')},
+  sumover:{about:'money',on:'two',make:(c,s,t)=>{const k=c.pick([12,15,18,20,22]),sum=a=>c.T(a,s).$+c.T(a,t).$;return{sum,k,f:a=>sum(a)>k,say:v=>`Add up ${c.N(s)}’s and ${c.N(t)}’s meals: they cost ${v?'more than $'+k:'less than $'+(k+1)}. Tips aren’t counted.`,show:v=>['tag:Meals $',W(s),'+',W(t),v?'>':'<','n:$'+(v?k:k+1)]}}},
+  comp:{about:'money',own:1,on:'two',make:(c,s,t)=>apart(c,s,t,versus(c,s,t,boothSum(c,'$'),(x,y)=>`Add up each booth’s meals: ${x}’s booth cost more than ${y}’s booth. Tips aren’t counted.`,null,'tag:Meals $','booth:'))},
+  cover:{about:'money',own:1,on:'one',make:(c,s)=>{const k=c.pick([11,14,17,19,24]),sum=a=>boothSum(c,'$')(a,s);return{sum,k,f:a=>sum(a)>k,say:v=>`Add up the meals in ${c.N(s)}’s booth: they cost ${v?'more than $'+k:'less than $'+(k+1)}. Tips aren’t counted.`,show:v=>['tag:Meals $','booth:'+s,v?'>':'<','n:$'+(v?k:k+1)]}}},
+  orbill:{about:'money',logic:1,on:'two',make:(c,s,t)=>either(price(c,s),price(c,t))},
+  ifbill:{about:'money',logic:1,on:'two',make:(c,...st)=>{const[s,t]=turn(c,...st);return ifthen(c,price(c,s),price(c,t))}},
+  xor:{about:'money',logic:1,on:'two',make:(c,s,t)=>onlyone(any(c,s),any(c,t))}};
+// ---- the house rules, one a night. pick(r, rows, who) finds something for it to be about (or nothing, if this night doesn't suit it); real(rows, the rule) is everybody's row as it really was.
+// hits: the clues it can change. show: the rule in the same symbols as the clues
+const BILLS=['orbill','ifbill','price','sumover','comp','cover'],FOOD=['orhad','ifhad','share','had','bothhad','boothhad','out'];
 const TWISTS={
-  critic:{hits:BILLS,pick:(r,tix)=>({booth:r.pick(tix).booth}),real:(x,t,k)=>x.booth===k.booth?{...x,$:0}:x,title:k=>`Critic in Booth ${k.booth}`,show:k=>['table:'+k.booth,'→','n:$0'],text:k=>`There’s a food critic in Booth ${k.booth}, so that whole booth ate free.`},
-  special:{hits:BILLS,pick:(r,tix)=>({i:some(r,tix)}),real:(x,t,k)=>x.has.includes(k.i)?{...x,$:x.$-3}:x,title:k=>cap(k.i)+' special',show:k=>['food:'+k.i,'→','n:−$3'],text:k=>`Anything with ${k.i} was $3 off. The tickets show the full price.`},
-  swap:{hits:['orhad','ifhad','share','had','boothhad','out'],pick:(r,tix)=>{const i=some(r,tix);return{i,j:r.pick(STUFF.filter(j=>j!==i))}},real:(x,t,k)=>x.has.includes(k.i)?{...x,has:[...new Set(x.has.map(i=>i===k.i?k.j:i))]}:x,title:k=>`No ${k.i} left`,show:k=>['no:food:'+k.i,'→','food:'+k.j],text:k=>`The kitchen was out of ${k.i}, so anything with ${k.i} came with ${k.j} instead.`},
-  shared:{hits:['orhad','ifhad','share','had','out'],pick:(r,tix)=>{const b=r.pick(tix).booth,all=shared(tix,b);return tix.some(x=>x.booth===b&&x.has.length<all.length)&&{booth:b,all}},real:(x,t,k)=>x.booth===k.booth?{...x,has:k.all}:x,title:k=>`Booth ${k.booth} shared`,show:k=>['table:'+k.booth,'→',...k.all.map(i=>'food:'+i)],text:k=>`Everyone in Booth ${k.booth} tried everything on the table, so they all had every ingredient.`},
-  birthday:{hits:BILLS,diner:1,pick:(r,tix,who)=>({d:r.i(who.length)}),real:x=>({...x,$:0}),title:(k,who)=>`${who[k.d].n}’s birthday`,show:k=>[W(k.d),'→','n:$0'],text:(k,who)=>`${who[k.d].n}’s meal is on the house, so ${who[k.d].n}’s bill is $0.`},
-  doggybag:{hits:['ifplate','left','cleared','waste'],diner:1,pick:(r,tix,who)=>({d:r.i(who.length)}),real:x=>({...x,left:0}),title:()=>'Doggy bag',show:k=>[W(k.d),'→','plate:0'],text:(k,who)=>`${who[k.d].n} took the leftovers home, so ${who[k.d].n}’s plate counts as clean.`}};
-const some=(r,tix)=>r.pick(STUFF.filter(i=>{const k=tix.filter(x=>x.has.includes(i)).length;return k&&k<tix.length}));   // an ingredient that's in some of the meals but not all
-// fill: how many "?"s there are to fill in, always the same on a level so nights are about as hard as each other: names, then the rule on Hard, then facts smudged off the tickets. named: how many names are on already (each one makes room for another smudge)
-// rules: how many house rules are chalked up (only one is on). facts: how many, on top of what somebody can't have. link: how many facts you have to put together at the hardest moment. logic: how many of them are an "or" or an "if". kinds: which facts can turn up
-const EASY=['together','left','price','share','had','tip','stiffed','out','waste','howmany','sumover','orhad','ifhad','ifplate','xor'],MEDIUM=[...EASY,'ifor','orfloor','iffloor','orbill','ifbill','cleared','boothhad','tipjar','comp'],HARD=[...MEDIUM,'cover'];
-const LEVELS={easy:{seats:4,fill:5,named:[0,1,2],rules:1,facts:[3,5],link:[1,1],logic:[0,1],kinds:EASY},medium:{seats:4,fill:6,named:[0,1],rules:1,facts:[4,6],link:[2,2],logic:[1,2],kinds:MEDIUM},hard:{seats:5,fill:6,named:[1,2],rules:3,facts:[6,8],link:[2,2],logic:[2,3],kinds:HARD}};
+  critic:{hits:BILLS,pick:(r,rows)=>({booth:r.pick(rows).booth}),real:(rows,k)=>rows.map(x=>x.booth===k.booth?{...x,$:0}:x),title:()=>'Food critic',show:k=>['table:'+k.booth,'→','tag:Meal','n:$0'],text:k=>`There was a food critic in Booth ${k.booth}, so every meal in that booth cost $0. Tips don’t change.`},
+  special:{hits:BILLS,pick:(r,rows)=>({i:some(r,rows)}),real:(rows,k)=>rows.map(x=>x.has.includes(k.i)?{...x,$:x.$-3}:x),title:k=>cap(k.i)+' special',show:k=>['food:'+k.i,'→','tag:Meal','n:−$3'],text:k=>`Every meal with ${k.i} cost $3 less than the price you see. Tips don’t change.`},
+  swap:{hits:FOOD,pick:(r,rows)=>{const i=some(r,rows);return{i,j:r.pick(STUFF.filter(j=>j!==i))}},real:(rows,k)=>rows.map(x=>x.has.includes(k.i)?{...x,has:[...new Set(x.has.map(i=>i===k.i?k.j:i))]}:x),title:k=>`Out of ${k.i}`,show:k=>['no:food:'+k.i,'→','food:'+k.j],text:k=>`The kitchen ran out of ${k.i}, so every meal with ${k.i} came with ${k.j} instead.`},
+  shared:{hits:FOOD.filter(k=>k!=='boothhad'),pick:(r,rows)=>{const b=r.pick(rows).booth,all=pooled(rows,b);return rows.some(x=>x.booth===b&&x.has.length<all.length)&&{booth:b}},real:(rows,k)=>{const all=pooled(rows,k.booth);return rows.map(x=>x.booth===k.booth?{...x,has:all}:x)},title:()=>'Shared plates',show:k=>['table:'+k.booth,'→','q:shared'],text:k=>`Everyone in Booth ${k.booth} shared their food, so each of them had every ingredient on that table.`},
+  birthday:{hits:BILLS,pick:(r,rows)=>({d:r.i(rows.length)}),real:(rows,k)=>rows.map((x,d)=>d===k.d?{...x,$:0}:x),title:(k,who)=>`${who[k.d].n}’s birthday`,show:k=>[W(k.d),'→','tag:Meal','n:$0'],text:(k,who)=>`It was ${who[k.d].n}’s birthday, so ${who[k.d].n}’s meal cost $0. Tips don’t change.`}};
+const pooled=(rows,b)=>STUFF.filter(i=>rows.some(x=>x.booth===b&&x.has.includes(i)));
+const some=(r,rows)=>r.pick(STUFF.filter(i=>{const k=rows.filter(x=>x.has.includes(i)).length;return k&&k<rows.length}));   // an ingredient that's in some of the meals but not all
+// mix: how many "?"s of each kind, [meals, booths, tips]: always the same total on a level, so nights are about as hard as each other. fill: that total, counting the rule on Hard
+// rules: how many house rules are up (only one is on). facts: how many clues. link: how many you have to put together at the hardest moment. logic: how many of them are an "or" or an "if". kinds: which clues can turn up
+const EASY=['together','price','share','had','bothhad','tip','stiffed','out','howmany','sumover','orhad','ifhad','xor'],MEDIUM=[...EASY,'ifor','orfloor','iffloor','orbill','ifbill','boothhad','tipjar','comp'],HARD=[...MEDIUM,'cover'];
+const LEVELS={easy:{seats:4,fill:6,mix:[[3,2,1],[4,2,0],[3,3,0]],rules:1,facts:[4,5],link:[1,1],logic:[0,1],kinds:EASY},medium:{seats:4,fill:7,mix:[[4,2,1],[3,3,1],[3,2,2]],rules:1,facts:[5,6],link:[2,2],logic:[1,2],kinds:MEDIUM},hard:{seats:5,fill:8,mix:[[4,2,1],[4,3,0],[3,3,1],[3,2,2]],rules:3,facts:[6,7],link:[2,2],logic:[2,3],kinds:HARD}};
 
 function rng(seed){let h=1779033703;for(const c of String(seed)){h=Math.imul(h^c.charCodeAt(0),3432918353);h=h<<13|h>>>19}
   const r=()=>{h=h+0x6D2B79F5|0;let t=Math.imul(h^h>>>15,1|h);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
@@ -104,8 +101,8 @@ function workOut(ways,said,one,most){const wide=ways[0].length,fits=ids=>{const 
   return{link,moves}}
 
 // ---- extra clues, one at a time, for when you're stuck. Each one is picked to help with the notes you've made:
-// first anything that shows up a wrong note, then whatever clears the most, and one that would give a ticket away only when nothing else is left.
-// had: the extra clues so far. notes[diner][ticket]: 0 not sure, 1 no, 2 yes (on Hard the last row is the rules). Returns nothing once the extra clues alone give the whole answer
+// first anything that shows up a wrong note, then whatever clears the most, and one that would give a "?" away only when nothing else is left.
+// had: the extra clues so far. notes[which "?"][which option]: 0 not sure, 1 no, 2 yes (on Hard the last row is the rules). Returns nothing once the extra clues alone give the whole answer
 function helper(all,facts,plain,r){const row=all[0].map(()=>0),fits=c=>all.reduce((m,w)=>{if(!c||c.f(w)===c.is)w.forEach((v,d)=>m[d]|=1<<v);return m},row.slice()),base=fits(),off=c=>fits(c).map((m,d)=>base[d]&~m),bits=m=>base.reduce((b,_,v)=>b+(m>>v&1),0);let start,pool;
   return(had,notes)=>{start??=facts.map(off);pool??=r.mix(plain.filter(c=>!facts.some(f=>f.text===c.text))).map(c=>({...c,is:true})).map(c=>({...c,off:off(c)}));for(const told of [start,[]]){const known=row.map((_,d)=>[...told,...had.map(c=>c.off)].reduce((m,o)=>m|o[d],0));let best=null,top=-Infinity;   // new things first, then plainer ways to say what the clues already do
     for(const c of pool){if(c.off.every((o,d)=>!(o&~known[d])))continue;let score=-.5*had.filter(h=>h.kind===c.kind).length-.5*had.filter(h=>h.d===c.d).length;
@@ -113,58 +110,61 @@ function helper(all,facts,plain,r){const row=all[0].map(()=>0),fits=c=>all.reduc
     if(best)return best}return null}}
 
 // ---- the way to the answer, for when somebody gives up: the same crossing off as workOut, one step at a time, each with its reason in words.
-// A step is {clues, off, yes, rules, on, why, look}: off and yes are the [diner, ticket] pairs it crosses off and settles, rules the house rules it rules out,
-// on the rule once only one is left, out and fill the same as off and yes for the "?"s ([which "?", which option]), and look what on the tickets it turns on ('$', 'tip', 'booth', 'plate' or an ingredient).
+// A step is {clues, off, fill, rules, on, why, look}: off is the [which "?", which option] pairs it crosses off, fill the "?"s it settles, rules the house rules it rules out,
+// on the rule once only one is left, and look what in the room it turns on ('$', 'tip', 'booth' or an ingredient).
 // Always the plainest step there is: what's left over first, then one clue (the simplest kinds first), and clues put together only when nothing else gets anywhere
 const list=(a,and='or')=>a.length<2?a.join(''):a.slice(0,-1).join(', ')+' '+and+' '+a.at(-1);
-const CMP={price:['is cheaper than','costs more than','costs the same as'],tip:['has a smaller tip than','has a bigger tip than','has the same tip as'],left:['has less food left than','has more food left than','has the same amount left as'],comp:['is from a booth that spent less than','is from a booth that spent more than'],tipjar:['is from a booth that tipped less than','is from a booth that tipped more than']};   // what the other ticket would have to be: less, more, the same
-const REL={together:v=>v?'is in the same booth as':'is in a different booth from',share:v=>v?'has an ingredient in common with':'has no ingredients in common with'};
-function explain(p){const n=p.who.length,N=d=>p.who[d].n,no=t=>'#'+p.tix[t].no,fine=new Set(p.all.map(w=>w.join())),ways=p.raw,at=n+p.secret;
-  const clues=[{...p.can,kind:'can',of:[p.who.findIndex(w=>w.no)],ok:w=>fine.has(w.join())},...p.facts.map(c=>({...c,ok:w=>c.f(w)===c.is}))].map(c=>({c,ok:ways.map(c.ok)}));
-  const full=(1<<n)-1,marks=ways[0].map((_,i)=>ways.reduce((m,w)=>m|1<<w[i],0)),done=new Set(p.who.flatMap((w,d)=>w.at==null?[]:[d])),steps=[],bits=m=>[...Array(9).keys()].filter(i=>m>>i&1),lone=m=>m&&!(m&m-1);
-  const rank=({c})=>(c.kind==='can'?0:c.kind==='had'?1:c.kind==='comp'||c.kind==='tipjar'?4:CMP[c.kind]?2:REL[c.kind]||c.kind==='sumover'?3:c.kind==='ifor'||c.kind==='waste'||c.kind==='out'?6:c.pair?5:4)+(!settled()&&bends(c)?4:0);
-  const look=cs=>[...new Set(cs.flatMap(c=>c.show.flatMap(t=>/^tag:(Total )?\$/.test(t)?['$']:/^tag:(tip|no tip|Tip|All tips)/.test(t)?['tip']:/^(booth|table|no:table|tag:Booth)/.test(t)?['booth']:/^(no:)?plate/.test(t)?['plate']:/^(no:)?food:/.test(t)?[t.split(':').at(-1)]:/in common/.test(t)?STUFF:[])))].concat(cs.some(c=>/^(tipjar|comp|cover|stiffed|cleared|boothhad)$/.test(c.kind))?['booth']:[]).filter((x,i,a)=>a.indexOf(x)===i);
-  const settled=()=>!p.secret||lone(marks[n]),rule=()=>p.rules[p.secret?bits(marks[n])[0]:0],bends=c=>bits(p.secret?marks[n]:1).some(k=>c.kind!=='can'&&TWISTS[p.rules[k].id].hits.includes(c.kind));
-  // what's wrong with a ticket, for the clues that come down to the ticket on its own: v is what the clue says, t the ticket's number
-  const and=x=>list(x,'and'),food=c=>c.show.at(-1).split(':').at(-1),ALONE={had:(v,t,c)=>v?`There’s no ${food(c)} in ${list(t)}`:`There’s ${food(c)} in ${and(t)}`,
-    howmany:(v,t,c)=>v===1?0:`${and(t)} ${t.length>1?'are':'is'}${v?'n’t':''} in Booth ${food(c)}`,out:(v,t,c)=>v===1||v===2?0:v?`There’s no ${food(c)} in ${list(t)}`:`There’s ${food(c)} in ${and(t)}`,
-    waste:(v,t)=>v===1||v===2?0:`${and(t)} ${t.length>1?'have':'has'} ${v?'less than half':'half or more'} left`,
-    stiffed:(v,t)=>v?`Everyone in the booth for ${list(t)} tipped`:`Somebody in the booth for ${list(t)} didn’t tip`,cleared:(v,t)=>`There’s ${v?'no':'a'} clean plate in the booth for ${list(t)}`,boothhad:(v,t,c)=>`${v?'Nobody':'Somebody'} in the booth for ${list(t)} had ${food(c)}`,cover:(v,t,c)=>`The booth for ${list(t)} spent ${v?`${c.show.at(-1).slice(2)} or less`:c.show.at(-1).slice(2)+' or more'}`};
-  const LEFTS=['nothing','a bit','half','most'],gap=(j,vs)=>{const g=p.gaps[j],o=vs.map(v=>g.opts[v]),x=no(g.t);return g.k==='booth'?`${x} was in Booth ${list(o)}`:g.k==='left'?`${x} had ${list(o.map(v=>LEFTS[v]))} left`:`${x}’s ${g.k==='tip'?'tip':'price'} was ${list(o.map(v=>'$'+v))}`},got=(j,v)=>{const g=p.gaps[j],o=g.opts[v];return `So ${no(g.t)} ${g.k==='booth'?`was in Booth ${o}`:g.k==='left'?`had ${LEFTS[o]} left`:g.k==='tip'?o?`had a $${o} tip`:'had no tip':`was $${o}`}.`};
-  const combos=()=>p.gaps.reduce((a,_,j)=>a.flatMap(v=>bits(marks[at+j]).map(x=>[...v,x])),[[]]),seen=t=>combos().map(v=>p.gaps.reduce((x,g,j)=>g.t===t?{...x,[g.k]:g.opts[v[j]]}:x,p.tix[t]));
-  // every whole way (one for each way the "?"s could go) with these two on these tickets and everybody else on whatever's left: enough for a clue about two people
-  const suppose=(d,t,o,u)=>{const w=Array(n).fill(-1);w[d]=t;w[o]=u;const free=p.tix.map((_,i)=>i).filter(i=>i!==t&&i!==u);const a=w.map(v=>v<0?free.shift():v);return combos().map(v=>[...a,...(p.secret?[bits(marks[n])[0]]:[]),...v])};
-  function because(cs,off,gone,out){const c=cs[0],why=[],mine=p.who.map((_,d)=>({d,t:off.filter(o=>o[0]===d).map(o=>o[1])})).filter(x=>x.t.length),one=cs.length===1,bent=c.kind!=='can'&&bends(c),known=!bent||settled(),guest=bent&&known&&TWISTS[rule().id].diner?rule().d:-1;let left=mine;
-    const drop=(x,t)=>{left=left.map(y=>y===x||y.d===x.d?{d:y.d,t:y.t.filter(u=>!t.includes(u))}:y).filter(y=>y.t.length)},nots=(t,d)=>`so ${t.length>1?'those aren’t':'that’s not'} ${N(d)}’s.`,fits=(x,t,o,is)=>bits(marks[o]).every(u=>u===t||suppose(x.d,t,o,u).every(a=>!is(a)));
-    if(one)for(const x of mine){const ts=x.t.map(no);
-      if(!c.of.includes(x.d)){   // somebody the clue isn't about loses a ticket when the ones it is about have to have it
-        const t=x.t.filter(t=>p.who.every((_,e)=>c.of.includes(e)||!(marks[e]>>t&1)||off.some(o=>o[0]===e&&o[1]===t)));if(t.length&&t.length<=c.of.length&&c.of.length<3&&known){const them=mine.filter(y=>!c.of.includes(y.d)&&y.t.join()===x.t.join());if(t.length===x.t.length){if(them[0]===x)why.push(`${list(c.of.map(N),t.length===c.of.length?'and':'or')} must have ${and(t.map(no))} for this to be true, so ${t.length>1?'they’re':'it’s'} not ${list(them.map(y=>N(y.d)+'’s'))}.`);drop(x,x.t)}}continue}
-      if(c.kind==='can'){why.push(`There’s ${p.who[x.d].no} in ${and(ts)}, ${nots(ts,x.d)}`);drop(x,x.t);continue}
-      if(!known)continue;
-      if(ALONE[c.kind]&&guest<0){const text=ALONE[c.kind](c.is===true?1:+c.is,ts,c);if(c.kind==='howmany'||c.kind==='out'||c.kind==='waste'){const all=c.kind==='howmany'?2:3,v=c.is;if(v===0||v===all){const R=rule(),t=x.t.filter(t=>seen(t).every(z=>{const y=TWISTS[R.id].diner?z:TWISTS[R.id].real(z,t,R);return (c.kind==='howmany'?y.booth===+food(c):c.kind==='out'?y.has.includes(food(c)):y.left>1)===(v===0)}));if(t.length){why.push(ALONE[c.kind](v,t.map(no),c)+', '+nots(t,x.d));drop(x,t)}}}else if(text){why.push(text+', '+nots(ts,x.d));drop(x,x.t)}if(!left.some(y=>y.d===x.d))continue}
-      if(c.pair&&(c.kind!=='howmany'||c.is===1)){const i=c.pair.findIndex(h=>h.d===x.d),h=c.pair[i],q=c.pair[1-i],o=q.d;for(const v of [true,false]){const want=c.need(i,v);if(want===undefined)continue;const t=x.t.filter(t=>{const u=bits(marks[o]).find(u=>u!==t);return u!==undefined&&suppose(x.d,t,o,u).every(a=>h.f(a)===v)&&fits(x,t,o,a=>q.f(a)===want)});if(!t.length)continue;why.push(`With ${list(t.map(no))}, ${v?h.yes:h.no}. Then it needs “${want?q.yes:q.no}”, and no ticket ${N(o)} could have fits.`);drop(x,t)}continue}
-      if(CMP[c.kind]||REL[c.kind]||c.kind==='sumover'){const o=c.of.find(d=>d!==x.d),t=x.t.filter(t=>fits(x,t,o,a=>c.f(a)===c.is)),both=c.kind==='comp'||c.kind==='tipjar';if(!t.length)continue;
-        if(guest===o&&!both){why.push(`${N(o)}’s ${rule().id==='birthday'?'bill is $0':'plate counts as clean'} by the house rule, so ${list(t.map(no))} can’t be ${N(x.d)}’s.`);drop(x,t)}
-        else if(guest<0||!both&&!c.of.includes(guest)){const rel=CMP[c.kind]?CMP[c.kind][c.is===0?2:(c.is>0)===(x.d===c.of[0])?0:1]:c.kind==='sumover'?`adds up to ${c.is?'over':'less than'} ${c.show.at(-1).slice(2)} with`:REL[c.kind](c.is);why.push(`No ticket ${N(o)} could have ${rel} ${list(t.map(t=>no(t)+(both?'’s':'')))}, ${nots(t,x.d)}`);drop(x,t)}}}
-    const it=cs.length>2?'these three couldn’t all be true':cs.length>1?'these two couldn’t both be true':'this couldn’t be true';
-    if(left.length)why.push(`${why.length?'And if':'If'} ${list(left.map(x=>`${N(x.d)} had ${list(x.t.map(no))}`))}, ${it}.`);if(gone.length)why.push(`If ${list(gone.map(k=>`“${p.rules[k].title}”`))} was on, ${it}.`);
-    const by=[...new Set(out.map(o=>o[0]))].map(j=>gap(j,out.filter(o=>o[0]===j).map(o=>o[1])));if(by.length)why.push(`${why.length?'And if':'If'} ${list(by)}, ${it}.`);return why}
-  const take=(off,gone=[],out=[])=>{out.forEach(([j,v])=>marks[at+j]&=~(1<<v));off.forEach(([d,t])=>marks[d]&=~(1<<t));gone.forEach(k=>marks[n]&=~(1<<k))};
-  function leftover(){   // no clue needed: somebody with one ticket left, a ticket with one person left, or two people with two tickets between them
-    const all=p.who.map((_,d)=>d),who=t=>all.filter(d=>marks[d]>>t&1),settle=(d,t,text)=>{const off=[...all.filter(e=>e!==d&&marks[e]>>t&1).map(e=>[e,t]),...bits(marks[d]).filter(u=>u!==t).map(u=>[d,u])];done.add(d);take(off);return{off,yes:[[d,t]],text}};
-    for(const d of all)if(!done.has(d)&&lone(marks[d])){const t=bits(marks[d])[0];return settle(d,t,who(t).length>1?`${no(t)} is the only ticket left for ${N(d)}, so it’s nobody else’s.`:[t,d])}
-    for(const t of all){const w=who(t);if(w.length===1&&!done.has(w[0]))return settle(w[0],t,`Nobody else can have ${no(t)}, so it’s ${N(w[0])}’s.`)}
-    for(let size=2;size<n-1;size++)for(let set=1;set<=full;set++){const ds=bits(set);if(ds.length!==size)continue;const m=ds.reduce((m,d)=>m|marks[d],0),off=all.filter(d=>!ds.includes(d)).flatMap(d=>bits(marks[d]&m).map(t=>[d,t]));if(bits(m).length===size&&off.length){take(off);return{off,yes:[],text:`${list(bits(m).map(no),'and')} have to go to ${list(ds.map(N),'and')}, so they’re nobody else’s.`}}}}
-  const start=p.secret?{why:['Only one of these is on tonight. Until you know which, a ticket is only out if it’s out whichever one is on.'],look:[]}:{why:[p.rules[0].text],look:[]};steps.push({clues:[],off:[],yes:[],rules:[],out:[],fill:[],on:p.secret?null:0,start:1,...start});
-  const open=()=>p.gaps.map((_,j)=>j).filter(j=>!lone(marks[at+j]));
-  while(done.size<n||!settled()||open().length){const lines=[];for(let x;(x=leftover());)lines.push(x);
-    if(lines.length){steps.push({clues:[],off:lines.flatMap(x=>x.off),yes:lines.flatMap(x=>x.yes),rules:[],out:[],fill:[],on:null,why:[...lines.filter(x=>typeof x.text==='string').map(x=>x.text),...[lines.map(x=>x.text).filter(Array.isArray)].filter(x=>x.length).map(x=>`That leaves ${list(x.map(([t,d])=>`${no(t)} for ${N(d)}`),'and')}.`)],look:[]});continue}
-    const view=ways.map((_,i)=>i).filter(i=>ways[i].every((v,d)=>marks[d]>>v&1));let best=null;
-    const attempt=set=>{const m=marks.map(()=>0);for(const i of view)if(set.every(x=>x.ok[i]))ways[i].forEach((v,d)=>m[d]|=1<<v);const off=[],gone=[],out=[];m.forEach((x,d)=>bits(marks[d]&~x).forEach(t=>d<n?off.push([d,t]):d<at?gone.push(t):out.push([d-at,t])));const got=off.length+gone.length+out.length;if(!got)return;const score=-10*set.reduce((t,x)=>t+rank(x),0)+got;if(!best||score>best.score)best={set,off,gone,out,score}};
-    clues.forEach(x=>attempt([x]));if(!best)clues.forEach((x,i)=>clues.slice(i+1).forEach(y=>attempt([x,y])));if(!best)clues.forEach((x,i)=>clues.slice(i+1).forEach((y,j)=>i&&attempt([clues[0],x,y])));if(!best)return null;
-    const cs=best.set.map(x=>x.c),was=settled(),blank=open(),why=because(cs,best.off,best.gone,best.out);take(best.off,best.gone,best.out);const fill=blank.filter(j=>lone(marks[at+j])).map(j=>[j,bits(marks[at+j])[0]]);fill.forEach(([j,v])=>why.push(got(j,v)));const on=!was&&settled()?bits(marks[n])[0]:null;if(on!==null)why.push(`That leaves “${p.rules[on].title}”, so that’s tonight’s house rule.`);
-    steps.push({clues:cs,off:best.off,yes:[],rules:best.gone,out:best.out,fill,on,why,look:look(cs)})}
-  return steps}
+function explain(p,T){const N=d=>p.who[d].n,G=p.gaps,at=G.length,ways=p.all,clues=p.facts.map(c=>({c,ok:ways.map(w=>c.f(w)===c.is)}));
+  const bits=m=>[...Array(12).keys()].filter(i=>m>>i&1),lone=m=>m&&!(m&m-1),marks=ways[0].map((_,i)=>ways.reduce((m,w)=>m|1<<w[i],0)),steps=[],done=new Set();
+  const settled=()=>!p.secret||lone(marks[at]),bends=c=>bits(p.secret?marks[at]:1).some(k=>TWISTS[p.rules[k].id].hits.includes(c.kind));
+  const rank=({c})=>(c.kind==='had'?1:c.kind==='comp'||c.kind==='tipjar'?4:c.g?2:c.kind==='together'||c.kind==='share'||c.kind==='sumover'?3:c.kind==='ifor'||c.kind==='out'?6:c.pair?5:4)+(!settled()&&bends(c)?4:0);
+  const look=cs=>[...new Set(cs.flatMap(c=>c.show.flatMap(t=>/^tag:Meals? \$/.test(t)?['$']:/^tag:(Tips? \$|a tip|no tip)/.test(t)?['tip']:/^(booth|table|no:table|tag:Booth)/.test(t)?['booth']:/^(no:)?food:/.test(t)?[t.split(':').at(-1)]:/in common/.test(t)?STUFF:[])))];
+  // an option in words: "Flo had the burger", or a few of them at once
+  const opt=(j,vs,and)=>{const g=G[j],o=vs.map(v=>g.opts[v]),A=N(g.d);return g.k==='food'?`${A} had the ${list(o.map(i=>DISHES[i].the),and)}`:g.k==='booth'?`${A} sat in Booth ${list(o,and)}`:o.length===1&&!o[0]?`${A} left no tip`:`${A} tipped ${list(o.map(v=>'$'+v),and)}`};
+  const span=(ws,f)=>{let a=Infinity,b=-Infinity;for(const w of ws){const x=f(w);if(x<a)a=x;if(x>b)b=x}return[a,b]},most=([a,b])=>a===b?'$'+b:'at most $'+b,least=([a,b])=>a===b?'$'+a:'at least $'+a;
+  function reason(c,j,vs,view){   // why one clue rules these out: ws is every way left that has one of them
+    const g=G[j],d=g.d,ws=view.filter(w=>vs.includes(w[j])),about=c.of?.includes(d),o=c.of?.find(x=>x!==d),them=c.of?.map(N);if(!ws.length)return null;
+    if((c.kind==='comp'||c.kind==='tipjar')&&ws.every(w=>T(w,c.of[0]).booth===T(w,c.of[1]).booth))return `${list(them,'and')} would be in the same booth`;
+    if(c.g){const[s,t]=c.of,hi=c.is>0?s:t,lo=c.is>0?t:s,H=span(ws,w=>c.g(w,hi)),L=span(ws,w=>c.g(w,lo));
+      if(c.is===0){const S=new Set(ws.map(w=>c.g(w,d===t?t:s))),O=new Set(ws.map(w=>c.g(w,d===t?s:t)));if(!about||[...S].some(x=>O.has(x)))return null;return c.kind==='tip'?`${N(o)}’s tip couldn’t match`:`${N(o)}’s meal couldn’t cost the same`}
+      if(H[1]>L[0])return null;return{price:`${N(hi)}’s meal would cost ${most(H)} and ${N(lo)}’s ${least(L)}`,tip:`${N(hi)}’s tip would be ${most(H)} and ${N(lo)}’s ${least(L)}`,comp:`the meals in ${N(hi)}’s booth would add up to ${most(H)}, and the ones in ${N(lo)}’s booth to ${least(L)}`,tipjar:`the tips from ${N(hi)}’s booth would add up to ${most(H)}, and the ones from ${N(lo)}’s booth to ${least(L)}`}[c.kind]}
+    if(c.sum){const S=span(ws,c.sum);return `${c.kind==='cover'?'the meals in '+N(c.of[0])+'’s booth':`${them[0]}’s and ${them[1]}’s meals`} would add up to ${c.is?most(S):least(S)}`}
+    if(c.kind==='had')return about&&g.k==='food'?`there’d be ${c.is?'no '+c.i:c.i} in ${N(d)}’s meal`:null;
+    if((c.kind==='bothhad'||c.kind==='out')&&(c.is===0||c.is===c.of.length)&&about&&g.k==='food'&&ws.every(w=>T(w,d).has.includes(c.i)===!c.is))return `there’d be ${c.is?'no '+c.i:c.i} in ${N(d)}’s meal`;
+    if(c.kind==='out')return null;
+    if(c.kind==='together'&&about&&g.k==='booth'){const b=vs.map(v=>g.opts[v]);return c.is?`${N(o)} can’t be there too`:b.length===1?`${N(o)} would be there too`:null}
+    if(c.kind==='howmany'&&c.is!==1)return about&&g.k==='booth'?`that’s ${c.is?'not ':''}Booth ${c.show.at(-1).slice(6)}`:null;
+    if(c.kind==='share'&&about&&g.k==='food')return c.is?`nothing ${N(o)} could have had shares an ingredient with that`:`everything ${N(o)} could have had shares an ingredient with that`;
+    if(c.kind==='boothhad')return `${c.is?'nobody':'somebody'} in ${N(c.of[0])}’s booth would have ${c.i}`;
+    if(c.kind==='stiffed')return c.is?`everyone in ${N(c.of[0])}’s booth would have tipped`:`somebody in ${N(c.of[0])}’s booth would have left no tip`;
+    if(c.pair)for(const i of [0,1]){const h=c.pair[i],q=c.pair[1-i],v=h.f(ws[0]);if(h.d!==d||!ws.every(w=>h.f(w)===v))continue;const want=c.need(i,v);if(want!==undefined&&ws.every(w=>q.f(w)!==want))return `${vs.length===1&&(v?h.yes:h.no)===opt(j,vs)?'':`“${v?h.yes:h.no}” would be true, so `}it needs “${want?q.yes:q.no}”, and that can’t be`}
+    return null}
+  function because(cs,off,gone,view,fill){const why=[],by=[...new Set(off.map(o=>o[0]))].map(j=>[j,off.filter(o=>o[0]===j).map(o=>o[1])]),dead=cs.length>2?'these three couldn’t all be true':cs.length>1?'these two couldn’t both be true':'this couldn’t be true',rest=[];
+    for(const[j,vs]of by){const c=cs[0];if(cs.length>1||!settled()&&bends(c)){rest.push([j,vs]);continue}
+      const all=reason(c,j,vs,view);if(all){why.push(`If ${opt(j,vs)}, ${all}.`);continue}const odd=[];for(const v of vs){const x=vs.length>1&&reason(c,j,[v],view);if(x)why.push(`If ${opt(j,[v])}, ${x}.`);else odd.push(v)}if(odd.length)rest.push([j,odd])}
+    const need=rest.map(([j,vs])=>[j,vs.filter(v=>!fill.some(([k,u])=>k!==j&&G[k].k===G[j].k&&G[k].opts[u]===G[j].opts[v]&&(G[j].k==='food')))]).filter(x=>x[1].length);if(need.length||why.length)rest.splice(0,9,...need);
+    if(rest.length)why.push(`${why.length?'And if':'If'} ${list(rest.map(([j,vs])=>opt(j,vs)))}, ${dead}.`);
+    if(gone.length)why.push(`If ${list(gone.map(k=>`“${p.rules[k].title}”`))} was on, ${dead}.`);return why}
+  const fits=view=>view.reduce((m,w)=>{w.forEach((v,j)=>m[j]|=1<<v);return m},marks.map(()=>0)),diff=m=>{const off=[],gone=[];m.forEach((x,j)=>bits(marks[j]&~x).forEach(v=>j<at?off.push([j,v]):gone.push(v)));return{off,gone}};
+  const settle=was=>G.map((_,j)=>j).filter(j=>lone(marks[j])&&!was.has(j)).map(j=>{done.add(j);return[j,bits(marks[j])[0]]});
+  steps.push({clues:[],off:[],fill:[],rules:[],look:[],on:p.secret?null:0,start:1,why:[p.secret?'Only one of these is on tonight. Until you know which, something is only out if it’s out whichever one is on.':p.rules[0].text]});
+  for(let go=0;go<80&&(done.size<at||!settled());go++){const view=ways.filter(w=>w.every((v,j)=>marks[j]>>v&1)),{off}=diff(fits(view)),was=new Set(done);
+    if(off.length){   // no clue needed: a meal can only go to one person, and a booth only has so many seats
+      const why=[],same=k=>G.map((_,j)=>j).filter(j=>G[j].k===k),before=marks.slice();off.forEach(([j,v])=>marks[j]&=~(1<<v));const fill=settle(was);
+      for(const k of ['food','booth']){const ids=same(k),gone=[...new Set(off.filter(([j])=>G[j].k===k).map(([,v])=>v))];if(!gone.length)continue;
+        const taken=gone.filter(v=>ids.some(j=>before[j]===1<<v)),name=v=>k==='food'?'the '+DISHES[G[ids[0]].opts[v]].the:'Booth '+G[ids[0]].opts[v];
+        if(k==='food'&&taken.length)why.push(taken.map(v=>`${N(G[ids.find(j=>before[j]===1<<v)].d)} had ${name(v)}`).join(' and ')+', so nobody else did.');
+        if(k==='booth'&&taken.length)why.push(`${list(taken.map(name),'and')} ${taken.length>1?'are':'is'} full now.`);
+        const other=gone.filter(v=>!taken.includes(v)&&!fill.some(([j])=>G[j].k===k));if(other.length){const set=ids.filter(j=>!off.some(o=>o[0]===j)&&!lone(marks[j]));why.push(set.length&&k==='food'?`${list(set.map(j=>N(G[j].d)),'and')} had ${list(other.map(name),'and')} between them, so nobody else did.`:k==='food'?'There’s no other way to give everyone one of the meals.':'There’s no other way to fit everyone in the booths.')}
+        const left=fill.filter(([j])=>G[j].k===k);if(left.length)why.push(`That leaves ${list(left.map(([j,v])=>`${name(v)} for ${N(G[j].d)}`),'and')}.`)}
+      steps.push({clues:[],off,fill,rules:[],on:null,look:[],why});continue}
+    let best=null;const idx=ways.map((_,i)=>i).filter(i=>ways[i].every((v,j)=>marks[j]>>v&1));
+    const attempt=set=>{const x=diff(fits(idx.filter(i=>set.every(s=>s.ok[i])).map(i=>ways[i]))),got=x.off.length+x.gone.length;if(!got)return;const score=-10*set.reduce((t,s)=>t+rank(s),0)+got;if(!best||score>best.score)best={set,...x,score}};
+    clues.forEach(x=>attempt([x]));if(!best)clues.forEach((x,i)=>clues.slice(i+1).forEach(y=>attempt([x,y])));if(!best)clues.forEach((x,i)=>clues.slice(i+1).forEach((y,j)=>clues.slice(i+j+2).forEach(z=>attempt([x,y,z]))));if(!best)return null;
+    const cs=best.set.map(x=>x.c),knew=settled(),was0=marks.slice();best.off.forEach(([j,v])=>marks[j]&=~(1<<v));best.gone.forEach(k=>marks[at]&=~(1<<k));const fill=settle(was),now=marks.slice();marks.splice(0,99,...was0);const why=because(cs,best.off,best.gone,view,fill);marks.splice(0,99,...now);
+    if(fill.length)why.push(`So ${list(fill.map(([j,v])=>opt(j,[v])),'and')}.`);const on=!knew&&settled()?bits(marks[at])[0]:null;if(on!==null)why.push(`That leaves “${p.rules[on].title}”, so that’s tonight’s house rule.`);
+    steps.push({clues:cs,off:best.off,fill,rules:best.gone,on,why,look:look(cs)})}
+  return done.size===at&&settled()?steps:null}
 
 const open=(all,parts)=>{const seen=new Set(all.map(w=>parts.reduce((k,p)=>2*k+p(w),0)));return parts.length<3?seen.size===4:[4,5,6,7].every(k=>seen.has(k))&&seen.size>4};   // every part of an "or" or an "if" has to be an open question, so none of it is just for show
 
@@ -178,45 +178,38 @@ function pickSet(r,L,pool,every){const n=L.facts[0]+r.i(L.facts[1]-L.facts[0]+1)
     else{const want=Math.pow(size,1-1/(n-j));let top=Infinity;for(let g=0;g<8&&can.length;g++){const c=r.pick(can),k=pop(left,c.bits),off=Math.abs(Math.log(k/want));if(k<size&&k>1&&off<top){top=off;best=c}}if(!best)return null}
     set.push(best);left=both(left,best.bits);size=pop(left,left)}
   return set.every((_,j)=>{let l=every;set.forEach((x,i)=>{if(i!==j)l=both(l,x.bits)});return pop(l,l)>1})?set:null}
-function printTickets(r,n){   // at least two share a booth
-  const booths=n===4?r.pick([[1,1,2,2],[1,1,2,3]]):r.pick([[1,1,2,2,3],[1,1,1,2,2]]);
-  for(;;){const b=r.mix(booths),tix=r.mix(MENU).slice(0,n).map((m,i)=>({...m,booth:b[i],left:r.i(4),tip:r.i(5)})),kinds=k=>new Set(tix.map(x=>x[k])).size;
-    if(kinds('left')<3||kinds('tip')<3)continue;
-    let no=12+r.i(70);const seen=[];tix.forEach(x=>{if(!seen.includes(x.booth))seen.push(x.booth)});   // booths are numbered as they first come up
-    return tix.map((x,t)=>({...x,booth:seen.indexOf(x.booth)+1,no:no+=1+r.i(2)}))}}
-const PRICES=MENU.map(m=>m.$).sort((a,b)=>a-b);
-function smudge(r,tix,k,ids){   // which facts are a "?", and what each could be. As many different kinds as there are, on different tickets
-  const kinds=r.mix(['booth','tip','left','$'].filter(x=>x!=='booth'||!ids.includes('shared'))),at=r.mix(tix.map((_,t)=>t));return Array.from({length:k},(_,j)=>{const t=at[j%at.length],kind=kinds[j%kinds.length];return{t,k:kind,opts:kind==='booth'?[1,2,3]:kind==='left'?[0,1,2,3]:(kind==='tip'?r.mix([0,1,2,3,4]).slice(0,4):[tix[t].$,...r.mix(PRICES.filter(p=>!tix.some(x=>x.$===p))).slice(0,3)]).sort((a,b)=>a-b)}})}
-function dealer(r,who,tix,rules,gaps){   // puts a kind of fact to actual diners at this night's tables
-  const n=who.length,all=who.map((_,d)=>d),fussy=who.findIndex(w=>w.no),secret=rules.length>1,at=n+secret,sizes=gaps.map(g=>g.opts.length),many=sizes.reduce((a,b)=>a*b,1),combos=Array.from({length:many},(_,i)=>{const v=[];for(let j=gaps.length-1;j>=0;j--){v[j]=i%sizes[j];i=Math.floor(i/sizes[j])}return v}),which=a=>gaps.reduce((k,_,j)=>k*sizes[j]+a[at+j],0),filled=combos.map(v=>tix.map((x,t)=>gaps.reduce((x,g,j)=>g.t===t?{...x,[g.k]:g.opts[v[j]]}:x,x)));
-  const print=filled.map(tix=>all.map(()=>tix)),real=rules.map(({twist,rule})=>filled.map(tix=>all.map(d=>tix.map((x,t)=>!twist.diner||rule.d===d?twist.real(x,t,rule):x))));let view=null;   // real[rule][how the "?"s are filled in][diner][ticket]: that ticket as it really was, if it's theirs
-  const T=(a,d)=>(view||real[secret?a[n]:0])[which(a)][d][a[d]],c={tix,T,pick:r.pick,N:d=>who[d].n,no:who[fussy].no,titles:rules.map(({twist,rule})=>twist.title(rule,who)),booths:[...new Set(tix.map(x=>x.booth))],stock:STUFF.filter(i=>tix.some(x=>x.has.includes(i))),
-    booth:(a,d)=>[d,...all.filter(e=>e!==d&&T(a,e).booth===T(a,d).booth)],sum:(a,is,k)=>all.reduce((t,d)=>t+(is(T(a,d))?T(a,d)[k]:0),0),both:(x,y)=>x.has.filter(i=>y.has.includes(i)).length,can:(d,x)=>!x.has.includes(who[d].no)};
-  const ways=ok=>rules.flatMap((_,k)=>allOrders(n).filter(w=>w.every((t,d)=>(who[d].at==null||who[d].at===t)&&ok(d,(view||real[k])[0][d][t]))).flatMap(w=>combos.map(v=>[...w,...(secret?[k]:[]),...v])));
-  return{allowed:()=>ways(c.can),raw:()=>ways(()=>true),filled:a=>filled[which(a)],   // nobody has what they can't have
-    asPrinted:go=>{view=print;const v=go();view=null;return v},   // what you'd think if you missed the house rule
-    deal:kind=>{const V=FACTS[kind],m=r.mix(all),two=m.slice(0,2).sort((a,b)=>a-b),d={one:m.slice(0,1),two,three:m.slice(0,3).sort((a,b)=>a-b)}[V.on];return{kind,of:d,staff:V.staff,own:!!V.own,...V.make(c,...d)}},
-    plain:truth=>all.flatMap(d=>{const x=T(truth,d),A=c.N(d),as=(kind,staff,p)=>{const v=p.f(truth);return{kind,staff,d,text:(v?p.yes:p.no)+'.',show:v?p.y:p.n,f:a=>p.f(a)===v}},is=(kind,staff,text,show,f)=>({kind,staff,d,text,show,f}),prices=[...new Set(tix.map(t=>t.$))].sort((a,b)=>a-b).slice(0,-1);return[   // every plain thing there is to say about each diner
-      as('booth','rosa',sat(c,d,x.booth)),as('tip','rosa',tipped(c,d)),...(x.tip?[is('tip','rosa',`${A} left a $${x.tip} tip.`,[W(d),`tag:tip $${x.tip}`],a=>T(a,d).tip===x.tip)]:[]),
-      as('left','lou',clean(c,d)),...(x.left?[is('left','lou',`${A} left ${['','a bit','half','most'][x.left]} of the food.`,[W(d),'plate:'+x.left],a=>T(a,d).left===x.left)]:[]),
-      ...c.stock.map(i=>as('has','hank',has(c,d,i))),...prices.map(k=>as('bill','mim',bill(c,d,k)))]}).concat(secret?rules.map((_,k)=>k).filter(k=>k!==truth[n]).map(k=>({kind:'rule',staff:'mim',d:n,text:`Tonight’s house rule isn’t “${c.titles[k]}”.`,show:['no:rule:'+k],f:a=>a[n]!==k})):[])}}
-function buildNight(r,L,twists){   // print tickets, then look for an answer that these facts pin down on their own
-  const n=L.seats,secret=twists.length>1,tix=printTickets(r,n),who=r.mix(PEOPLE).slice(0,n).map(p=>({...p,no:null})),named=r.pick(L.named);who[n-1].no=some(r,tix);{const t=r.mix(tix.map((_,t)=>t));for(let d=0;d<named;d++)who[d].at=t[d]}who.splice(0,n,...r.mix(who));const gaps=smudge(r,tix,L.fill-(n-named)-(secret?1:0),twists.map(t=>Object.keys(TWISTS).find(k=>TWISTS[k]===t)));
-  const rules=twists.map(twist=>({twist,rule:twist.pick(r,tix,who)}));if(rules.some(x=>!x.rule))return;const{allowed,raw,filled,asPrinted,deal,plain}=dealer(r,who,tix,rules,gaps),all=allowed();if(all.length<6||secret&&new Set(all.map(w=>w[n])).size<rules.length)return;
-  for(let t=0;t<2;t++){const one=r.i(all.length),truth=all[one],pool=[],texts=new Set();   // pick an answer, and gather plenty of true clues about it
-    for(const kind of L.kinds)for(let g=0;g<4;g++){const c=deal(kind),is=c.f(truth),text=c.say(is);if(!text||texts.has(text)||c.parts&&!open(all,c.parts))continue;const ok=all.map(w=>c.f(w)===is);if(ok.every(x=>x))continue;texts.add(text);pool.push({...c,logic:!!FACTS[kind].logic,is,text,show:c.show(is),ok,bits:pack(ok)})}
-    const every=pack(all.map(()=>true)),print=secret?null:asPrinted(()=>{const ways=allowed();pool.forEach(c=>c.paper=pack(ways.map(w=>c.f(w)===c.is)));return ways}),paper=print&&pack(print.map(()=>true)),here=print?print.findIndex(w=>w.join()===truth.join()):-1;
-    for(let go=0;go<300;go++){const facts=pickSet(r,L,pool,every);if(!facts||new Set(facts.map(c=>c.staff)).size<3||facts.filter(c=>c.own).length<Math.floor(facts.length/3)||!twists.every(t=>facts.some(c=>t.hits.includes(c.kind))))continue;
-      if(!secret&&here>=0&&facts.every(c=>c.paper[here>>5]>>>(here&31)&1)){let l=paper;facts.forEach(c=>l=both(l,c.paper));if(pop(l,l)===1)continue}   // and missing the house rule has to lead you astray
-      const said=facts.map(c=>c.ok);
-      const how=workOut(all,said,one,L.link[1]);if(!how||how.link<L.link[0])continue;
-      const fussy=who.find(w=>w.no),d=who.indexOf(fussy),can={text:`${fussy.n} can’t have ${fussy.no}.`,show:[W(d),'no:food:'+fussy.no]};
-      return{who,tix:filled(truth),gaps:gaps.map((g,j)=>({...g,is:truth[n+secret+j]})),all,raw:raw(),secret,rules:rules.map(({twist,rule})=>({id:Object.keys(TWISTS).find(k=>TWISTS[k]===twist),...rule,title:twist.title(rule,who),short:twist.short,text:twist.text(rule,who),show:twist.show(rule,tix)})),can,facts:r.mix(facts),truth,...how,extra:helper(all,facts,plain(truth),rng(`extra ${truth} ${tix[0].no} ${who.map(w=>w.n)}`)),
-        breaks:way=>[...(all.some(w=>w[d]===way[d]&&(!secret||w[n]===way[n]))?[]:[can]),...facts.filter(c=>c.f(way)!==c.is)],   // the facts a wrong answer goes against
-        fooled:way=>!secret&&asPrinted(()=>allowed().some(w=>w.join()===way.join())&&facts.every(c=>c.f(way)===c.is))}}}}   // it fits what's printed, but not the house rule
+function evening(r,L){   // what really happened: who came, where they sat, what they had and what they tipped. Booths are numbered from the left
+  const n=L.seats,sizes=r.mix(n===4?r.pick([[2,2],[2,2],[2,1,1]]):r.pick([[2,2,1],[3,2]])),who=r.mix(PEOPLE).slice(0,n),booth=r.mix(sizes.flatMap((k,b)=>Array(k).fill(b+1)));
+  for(;;){const rows=r.mix(MENU).slice(0,n).map((m,d)=>({...m,booth:booth[d],tip:r.i(5)}));if(new Set(rows.map(x=>x.tip)).size>2)return{who,rows,sizes}}}
+function lose(r,L,rows){   // which parts go missing. Nobody loses all three. Whoever is missing a seat is missing their meal too, so what's in every meal is always either on their table or on the shelf
+  const[f,b,t]=r.pick(L.mix),all=rows.map((_,d)=>d);let seat;do seat=r.mix(all).slice(0,b);while(new Set(seat.map(d=>rows[d].booth)).size<2);
+  const meal=[...seat,...r.mix(all.filter(d=>!seat.includes(d)))].slice(0,f),tip=r.mix(all.filter(d=>!seat.includes(d))).slice(0,t);if(tip.length<t)return null;
+  const food=meal.map(d=>rows[d]).sort((x,y)=>x.$-y.$).map(x=>x.id),booths=[...new Set(seat.map(d=>rows[d].booth))].sort();
+  return all.flatMap(d=>[...(seat.includes(d)?[{d,k:'booth',opts:booths}]:[]),...(meal.includes(d)?[{d,k:'food',opts:food}]:[]),...(tip.includes(d)?[{d,k:'tip',opts:[rows[d].tip,...r.mix([0,1,2,3,4].filter(v=>v!==rows[d].tip)).slice(0,3)].sort()}]:[])]).map(g=>({...g,is:g.opts.indexOf(g.k==='food'?rows[g.d].id:rows[g.d][g.k])}))}
+function buildNight(r,L,twists){
+  const{who,rows,sizes}=evening(r,L),n=who.length,gaps=lose(r,L,rows);if(!gaps)return;const secret=twists.length>1,at=gaps.length,rules=twists.map(twist=>({twist,rule:twist.pick(r,rows,who)}));if(rules.some(x=>!x.rule))return;
+  const dress=a=>{a.menu=rows.map(x=>({...x}));gaps.forEach((g,j)=>{const o=g.opts[a[j]];if(g.k==='food')Object.assign(a.menu[g.d],DISHES[o]);else a.menu[g.d][g.k]=o});const{twist,rule}=rules[secret?a[at]:0];a.real=twist.real(a.menu,rule);return a};   // everybody's row if this is how it went
+  // every way to fill it all in: the meals in any order, the empty seats in any order, any of the tips
+  const js=k=>gaps.map((_,j)=>j).filter(j=>gaps[j].k===k),F=js('food'),B=js('booth'),seats=B.map(j=>gaps[j].is),fill=(ways,ids,sets)=>ways.flatMap(w=>sets.map(s=>{const a=w.slice();ids.forEach((j,i)=>a[j]=s[i]);return a}));
+  let all=[Array(at).fill(0)];all=fill(all,F,allOrders(F.length));all=fill(all,B,[...new Map(allOrders(B.length).map(o=>{const s=o.map(i=>seats[i]);return[s.join(),s]})).values()]);js('tip').forEach(j=>all=fill(all,[j],gaps[j].opts.map((_,i)=>[i])));if(secret)all=all.flatMap(w=>rules.map((_,k)=>[...w,k]));all.forEach(dress);
+  let paper=false;const T=(a,d)=>(a.real?a:dress(a))[paper?'menu':'real'][d],everyone=who.map((_,d)=>d),c={T,pick:r.pick,N:d=>who[d].n,booths:sizes.map((_,b)=>b+1),stock:STUFF.filter(i=>rows.some(x=>x.has.includes(i))),prices:rows.map(x=>x.$),booth:(a,d)=>everyone.filter(e=>T(a,e).booth===T(a,d).booth),sum:(a,is,k)=>everyone.reduce((t,d)=>t+(is(T(a,d))?T(a,d)[k]:0),0),both:(x,y)=>x.has.filter(i=>y.has.includes(i)).length};
+  const by=f=>{paper=true;const v=f();paper=false;return v};   // by the menu: what you'd think if you missed the house rule
+  const is=[...gaps.map(g=>g.is),...(secret?[r.i(rules.length)]:[])],one=all.findIndex(w=>w.join()===is.join()),truth=all[one],pool=[],texts=new Set(),deal=kind=>{const V=FACTS[kind],m=r.mix(everyone),of=m.slice(0,{one:1,two:2,three:3}[V.on]).sort((a,b)=>a-b);return{kind,of,about:V.about,own:!!V.own,...V.make(c,...of)}};
+  for(const kind of L.kinds)for(let g=0;g<5;g++){const x=deal(kind),is=x.f(truth),text=x.say(is);if(!text||texts.has(text)||x.parts&&!open(all,x.parts))continue;const ok=all.map(w=>x.f(w)===is);if(ok.every(v=>v))continue;texts.add(text);pool.push({...x,logic:!!FACTS[kind].logic,is,text,show:x.show(is),ok,bits:pack(ok)})}   // plenty of true clues that say something
+  const every=pack(all.map(()=>true));if(!secret)by(()=>pool.forEach(x=>x.paper=pack(all.map(w=>x.f(w)===x.is))));
+  for(let go=0;go<200;go++){const facts=pickSet(r,L,pool,every);if(!facts||new Set(facts.map(x=>x.about)).size<3||facts.filter(x=>x.own).length<Math.floor(facts.length/4)||!twists.every(t=>facts.some(x=>t.hits.includes(x.kind))))continue;
+    if(!secret&&facts.every(x=>x.paper[one>>5]>>>(one&31)&1)){let l=every;facts.forEach(x=>l=both(l,x.paper));if(pop(l,l)===1)continue}   // missing the house rule has to lead you astray
+    const how=workOut(all,facts.map(x=>x.ok),one,L.link[1]);if(!how||how.link<L.link[0])continue;
+    const plain=everyone.flatMap(d=>{const x=T(truth,d),as=(kind,p)=>{const v=p.f(truth);return{kind,d,text:(v?p.yes:p.no)+'.',show:v?p.y:p.n,f:a=>p.f(a)===v}};return[   // every plain thing there is to say about each person
+      ...c.booths.map(b=>as('booth',sat(c,d,b))),as('tip',tipped(c,d)),...(x.tip?[{kind:'tip',d,text:`${who[d].n} tipped $${x.tip}.`,show:[W(d),'tag:tip $'+x.tip],f:a=>T(a,d).tip===x.tip}]:[]),...c.stock.map(i=>as('has',has(c,d,i))),...[...new Set(c.prices)].sort((a,b)=>a-b).slice(0,-1).map(k=>as('cost',cost(c,d,k)))]})
+      .concat(secret?rules.map((_,k)=>k).filter(k=>k!==truth[at]).map(k=>({kind:'rule',d:n,text:`Tonight’s house rule isn’t “${rules[k].twist.title(rules[k].rule,who)}”.`,show:['no:rule:'+k],f:a=>a[at]!==k})):[]);
+    const known=who.map((w,d)=>{const lost=k=>gaps.some(g=>g.d===d&&g.k===k);return{n:w.n,booth:lost('booth')?null:rows[d].booth,food:lost('food')?null:rows[d].id,tip:lost('tip')?null:rows[d].tip}});
+    return{who:known,sizes,gaps,all,secret,truth:is,facts:r.mix(facts),T,...how,rules:rules.map(({twist,rule})=>({id:Object.keys(TWISTS).find(k=>TWISTS[k]===twist),...rule,title:twist.title(rule,who),text:twist.text(rule,who),show:twist.show(rule)})),extra:helper(all,facts,plain,rng(`extra ${is} ${who.map(w=>w.n)}`)),
+      breaks:way=>facts.filter(x=>x.f(way)!==x.is),   // the clues a wrong answer goes against
+      fooled:way=>!secret&&by(()=>facts.every(x=>x.f(way)===x.is))}}}   // it fits the menu, but not the house rule
 function makePuzzle(level,seed,house){   // house: a house rule to use, if you want to choose it
-  const L=LEVELS[level],r=rng(`griddle13 ${level} ${seed} ${house||''}`),ids=Object.keys(TWISTS);
-  for(let tries=1;;tries++){const twists=[...(house?[house]:[]),...r.mix(ids.filter(k=>k!==house))].slice(0,L.rules).map(k=>TWISTS[k]),p=buildNight(r,L,twists);if(p)return{level,seed,tries,...p,steps:()=>explain(p),real:(t,k)=>{const R=p.rules[k],T=TWISTS[R.id];return T.diner?p.tix[t]:T.real(p.tix[t],t,R)}}}}
-const api={PEOPLE,STUFF,MENU,LEFT,LEVELS,STAFF,FACTS,TWISTS,allOrders,makePuzzle,workOut};
+  const L=LEVELS[level],r=rng(`griddle14 ${level} ${seed} ${house||''}`),ids=Object.keys(TWISTS);
+  let twists;for(let tries=1;;tries++){if(tries%60===1)twists=[...(house?[house]:[]),...r.mix(ids.filter(k=>k!==house))].slice(0,L.rules).map(k=>TWISTS[k]);const p=buildNight(r,L,twists);if(p)return{level,seed,tries,...p,steps:()=>explain(p,p.T),real:(rows,k)=>TWISTS[p.rules[k].id].real(rows,p.rules[k])}}}
+const api={PEOPLE,STUFF,MENU,DISHES,LEVELS,FACTS,TWISTS,allOrders,makePuzzle,workOut};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Griddle=api;
 })(typeof window!=='undefined'?window:globalThis);
