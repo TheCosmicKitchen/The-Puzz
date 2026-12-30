@@ -199,7 +199,7 @@ function buildNight(r,L,deck,twists){   // print tickets, then look for an answe
 function makePuzzle(level,seed,house){   // house: a house rule to use, if you want to choose it
   const L=LEVELS[level],r=rng(`griddle12 ${level} ${seed} ${house||''}`),ids=Object.keys(TWISTS);let twists;const draw=()=>twists=[...(house?[house]:[]),...r.mix(ids.filter(k=>k!==house))].slice(0,L.rules).map(k=>TWISTS[k]);draw();
   for(let tries=1;;tries++){if(tries%25===0)draw();   // no night to be had from that lot: try another, so it never runs dry
-    const deck=dealDeck(r,L,twists);for(let t=0;t<8;t++){const p=buildNight(r,L,deck,twists);if(p)return{level,seed,tries,...p,steps:()=>explain(p)}}}}
+    const deck=dealDeck(r,L,twists);for(let t=0;t<8;t++){const p=buildNight(r,L,deck,twists);if(p)return{level,seed,tries,...p,steps:()=>explain(p),real:(t,k)=>{const R=p.rules[k],T=TWISTS[R.id];return T.diner?p.tix[t]:T.real(p.tix[t],t,R)}}}}}
 const api={PEOPLE,STUFF,MENU,LEFT,LEVELS,STAFF,FACTS,TWISTS,allOrders,makePuzzle,workOut};
 if(typeof module!=='undefined'&&module.exports)module.exports=api;else root.Griddle=api;
 })(typeof window!=='undefined'?window:globalThis);
